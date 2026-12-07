@@ -4,20 +4,23 @@ import numpy as np
 from ._solver import _namespace, _sigmoid
 
 
-def _solve_category_fusion(designs, targets, weights, alpha, logistic, max_iter, tol):
+def _solve_category_fusion(
+    designs, targets, weights, alpha, logistic, max_iter, tol, fusion_columns,
+):
     n_groups = len(designs)
     n_parameters = designs[0].shape[1]
     left, right = np.triu_indices(n_groups, k=1)
     xp = _namespace(designs[0])
     options = {} if xp is np else {"device": designs[0].device}
     beta = xp.zeros((n_groups, n_parameters), dtype=designs[0].dtype, **options)
-    dual = xp.zeros((len(left), n_parameters), dtype=beta.dtype, **options)
+    dual = xp.zeros((len(left), beta[:, fusion_columns].shape[1]), dtype=beta.dtype, **options)
     if xp is not np:
         outgoing = [xp.asarray(np.flatnonzero(left == group), **options) for group in range(n_groups)]
         incoming = [xp.asarray(np.flatnonzero(right == group), **options) for group in range(n_groups)]
         left, right = xp.asarray(left, **options), xp.asarray(right, **options)
 
     def differences(value):
+        value = value[:, fusion_columns]
         return xp.take(value, left, axis=0) - xp.take(value, right, axis=0)
 
     def gradient(value):
@@ -47,10 +50,10 @@ def _solve_category_fusion(designs, targets, weights, alpha, logistic, max_iter,
     for iteration in range(1, max_iter + 1):
         grad = gradient(beta)
         if xp is np:
-            np.add.at(grad, left, dual)
-            np.add.at(grad, right, -dual)
+            np.add.at(grad[:, fusion_columns], left, dual)
+            np.add.at(grad[:, fusion_columns], right, -dual)
         elif n_groups > 1:
-            grad = grad + xp.stack([
+            grad[:, fusion_columns] = grad[:, fusion_columns] + xp.stack([
                 xp.sum(xp.take(dual, out, axis=0), axis=0)
                 - xp.sum(xp.take(dual, inc, axis=0), axis=0)
                 for out, inc in zip(outgoing, incoming)

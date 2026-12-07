@@ -33,6 +33,45 @@ def test_weighted_objective_against_cvxpy(logistic):
     assert_allclose(prediction, scores.value, atol=1e-4)
 
 
+@pytest.mark.parametrize("classifier", [False, True])
+@pytest.mark.parametrize("mode", ["slopes", "intercepts"])
+def test_partial_fusion_preserves_category_specific_coefficients(classifier, mode):
+    x = np.tile([-1.0, 1.0], 2)
+    category = np.repeat([0, 1], 2)
+    X = np.column_stack((x, category))
+    # Opposite category effects in the unpenalized block. A small opposing
+    # effect in the penalized block makes the solver actively fuse it.
+    sign = 1 - 2 * category
+    strength = np.log(3)
+    if mode == "slopes":
+        intercepts, slopes = sign * strength, sign * 0.1
+    else:
+        intercepts, slopes = sign * 0.1, sign * strength
+    score = intercepts + slopes * x
+    estimator = CategoryFusionClassifier if classifier else CategoryFusionRegressor
+    if classifier:
+        probability = 1 / (1 + np.exp(-score))
+        weight = np.column_stack((1 - probability, probability)).ravel()
+        X = np.repeat(X, 2, axis=0)
+        y = np.tile([0, 1], len(score))
+        # Under fusion, the free logit is determined by the mean probability.
+        mean_probability = np.mean(1 / (1 + np.exp(-np.array([strength - 0.1, strength + 0.1]))))
+        strength = np.log(mean_probability / (1 - mean_probability))
+    else:
+        y, weight = score, None
+
+    model, = estimator(fusion_mode=mode).fit_path(X, y, [0.2], sample_weight=weight)
+    assert model.converged_
+    assert model.n_clusters_ == 1
+    assert_allclose(model.intercept_, [strength, -strength] if mode == "slopes" else 0, atol=1e-6)
+    assert_allclose(model.coef_[:, 0], [strength, -strength] if mode == "intercepts" else 0, atol=1e-6)
+
+
+def test_invalid_fusion_mode():
+    with pytest.raises(ValueError, match="fusion_mode"):
+        CategoryFusionRegressor(fusion_mode="slope").fit([[-1, "A"], [1, "B"]], [0, 1])
+
+
 def test_fusion_of_nominal_levels_and_unknown_segment():
     X = np.array([[-1, "A"], [1, "A"], [-1, "C"], [1, "C"], [-1, "B"], [1, "B"]], dtype=object)
     y = np.array([-1, 1, -1.005, 1.005, 4, 2])
@@ -62,7 +101,8 @@ def test_category_fusion_path(model):
 
 @pytest.mark.parametrize("classifier", [False, True])
 @pytest.mark.parametrize("dtype", ["float32", "float64"])
-def test_array_api_fit_stays_on_simulated_device(classifier, dtype):
+@pytest.mark.parametrize("mode", ["full", "slopes", "intercepts"])
+def test_array_api_fit_stays_on_simulated_device(classifier, dtype, mode):
     xp = pytest.importorskip("array_api_strict")
     rng = np.random.default_rng(42)
     X = rng.normal(size=(80, 3)).astype(dtype)
@@ -71,11 +111,11 @@ def test_array_api_fit_stays_on_simulated_device(classifier, dtype):
     y = (signal > 0).astype(int) if classifier else signal
     weight = (np.arange(len(X)) % 5).astype(dtype)
     estimator = CategoryFusionClassifier if classifier else CategoryFusionRegressor
-    expected = estimator(alpha=0.15).fit(X, y, sample_weight=weight)
+    expected = estimator(alpha=0.15, fusion_mode=mode).fit(X, y, sample_weight=weight)
     device = xp.Device("device1")
     cpu = xp.Device("CPU_DEVICE")
     features = xp.asarray(X, device=device)
-    model = estimator(alpha=0.15).fit(features, y, sample_weight=weight)
+    model = estimator(alpha=0.15, fusion_mode=mode).fit(features, y, sample_weight=weight)
     assert model.converged_
     for array in (model.coef_, model.intercept_, model.cluster_labels_):
         assert array.device == device

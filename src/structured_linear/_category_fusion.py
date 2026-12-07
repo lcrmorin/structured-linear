@@ -23,16 +23,23 @@ from ._validation import (
 )
 
 
+_FUSION_COLUMNS = {"full": slice(None), "slopes": slice(1, None), "intercepts": slice(0, 1)}
+
+
 class _CategoryFusion(BaseEstimator):
+    # Models serialized before fusion_mode was added used full fusion.
+    fusion_mode = "full"
+
     def __init__(
         self, *, segment_feature=-1, alpha=0.01, max_iter=5000, tol=1e-8,
-        fusion_tol=1e-5,
+        fusion_tol=1e-5, fusion_mode="full",
     ):
         self.segment_feature = segment_feature
         self.alpha = alpha
         self.max_iter = max_iter
         self.tol = tol
         self.fusion_tol = fusion_tol
+        self.fusion_mode = fusion_mode
 
     def _split(self, X):
         index = self.segment_feature_
@@ -52,8 +59,11 @@ class _CategoryFusion(BaseEstimator):
         _validate_solver_controls(self.max_iter, self.tol)
         _positive(self.alpha, "alpha")
         _positive(self.fusion_tol, "fusion_tol")
+        if not isinstance(self.fusion_mode, str) or self.fusion_mode not in _FUSION_COLUMNS:
+            raise ValueError("fusion_mode must be 'full', 'slopes', or 'intercepts'.")
+        fusion_columns = _FUSION_COLUMNS[self.fusion_mode]
         if _namespace(X) is not np:
-            return self._fit_array_api(X, y, sample_weight, logistic)
+            return self._fit_array_api(X, y, sample_weight, logistic, fusion_columns)
         X, y = validate_data(self, _cpu_input(X), _cpu_input(y), dtype=None, y_numeric=not logistic)
         X, y, weight = _weighted_rows(X, y, sample_weight)
         if X.shape[1] == 1:
@@ -76,11 +86,11 @@ class _CategoryFusion(BaseEstimator):
             [design[group] for group in groups],
             [y[group] for group in groups],
             [weight[group] for group in groups],
-            self.alpha, logistic, self.max_iter, self.tol,
+            self.alpha, logistic, self.max_iter, self.tol, fusion_columns,
         )
-        return self._finish_fit(beta)
+        return self._finish_fit(beta, fusion_columns)
 
-    def _fit_array_api(self, X, y, sample_weight, logistic):
+    def _fit_array_api(self, X, y, sample_weight, logistic, fusion_columns):
         xp = _namespace(X)
         X = _array_api_features(X, xp)
         _, n_features = X.shape
@@ -122,20 +132,20 @@ class _CategoryFusion(BaseEstimator):
             [xp.take(design, group, axis=0) for group in groups],
             [xp.astype(xp.take(y, group, axis=0), X.dtype) for group in groups],
             [xp.take(weight, group, axis=0) for group in groups],
-            self.alpha, logistic, self.max_iter, self.tol,
+            self.alpha, logistic, self.max_iter, self.tol, fusion_columns,
         )
-        return self._finish_fit(beta)
+        return self._finish_fit(beta, fusion_columns)
 
     def _split_array_api(self, X, xp):
         index = self.segment_feature_
         features = xp.concat((X[:, :index], X[:, index + 1:]), axis=1)
         return features, _host_input(X[:, index])
 
-    def _finish_fit(self, beta):
+    def _finish_fit(self, beta, fusion_columns):
         if not self.converged_:
             warnings.warn("Category fusion reached max_iter.", ConvergenceWarning, stacklevel=3)
         xp = _namespace(beta)
-        beta_host = _host_input(beta)
+        beta_host = _host_input(beta[:, fusion_columns])
         left, right = np.triu_indices(beta.shape[0], k=1)
         close = np.linalg.norm(beta_host[left] - beta_host[right], axis=1) <= self.fusion_tol
         edges = csr_matrix(
@@ -217,13 +227,17 @@ class CategoryFusionRegressor(RegressorMixin, _CategoryFusion):
     segment_feature : int, default=-1
         Column containing the unordered segment labels.
     alpha : float, default=0.01
-        Positive strength of the pairwise fusion penalty on slopes and intercepts.
+        Positive strength of the pairwise fusion penalty.
     max_iter : int, default=5000
         Solver iteration limit.
     tol : float, default=1e-8
         Solver tolerance.
     fusion_tol : float, default=1e-5
-        Distance threshold for assigning fitted equations to connected clusters.
+        Distance threshold on penalized coefficients for assigning segments to clusters.
+    fusion_mode : {"full", "slopes", "intercepts"}, default="full"
+        Coefficients included in the fusion penalty. Coefficients outside the
+        penalty are still fitted separately for each category. For intercept
+        fusion, use a common predictor origin across categories.
 
     Attributes
     ----------
@@ -258,13 +272,17 @@ class CategoryFusionClassifier(_BinaryClassifier, _CategoryFusion):
     segment_feature : int, default=-1
         Column containing the unordered segment labels.
     alpha : float, default=0.01
-        Positive strength of the pairwise fusion penalty on slopes and intercepts.
+        Positive strength of the pairwise fusion penalty.
     max_iter : int, default=5000
         Solver iteration limit.
     tol : float, default=1e-8
         Solver tolerance.
     fusion_tol : float, default=1e-5
-        Distance threshold for assigning fitted equations to connected clusters.
+        Distance threshold on penalized coefficients for assigning segments to clusters.
+    fusion_mode : {"full", "slopes", "intercepts"}, default="full"
+        Coefficients included in the fusion penalty. Coefficients outside the
+        penalty are still fitted separately for each category. For intercept
+        fusion, use a common predictor origin across categories.
 
     Attributes
     ----------

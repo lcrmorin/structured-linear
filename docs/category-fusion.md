@@ -15,7 +15,7 @@ for the shared regression and classification formulas.
 The penalty measures how far apart the equations are by comparing their
 intercepts and slopes. A stronger penalty favors fewer distinct equations.
 
-For segment vectors $b_g$, augmented predictor rows $z_i=(1,x_i)$, and
+For full fusion, with segment vectors $b_g$, augmented predictor rows $z_i=(1,x_i)$, and
 normalized sample weights $w_i$, the objective is
 
 $$
@@ -25,9 +25,14 @@ $$
 
 `CategoryFusionRegressor` uses half squared error.
 `CategoryFusionClassifier` uses binary logistic loss.
-The fusion penalty includes the intercept. Put numeric predictors on
-comparable scales before fitting if their coefficients should contribute
-similarly to the penalty.
+The default, `fusion_mode="full"`, penalizes differences in both intercepts
+and slopes. Use `fusion_mode="slopes"` to fuse slopes while retaining
+category-specific intercepts, or `fusion_mode="intercepts"` to fuse
+intercepts while retaining category-specific slopes. The intercept is the
+fitted score at zero for all numeric predictors. To compare intercepts at a
+different reference, center the predictors at that same reference across all
+categories. Scale predictors consistently if their coefficients should
+contribute similarly to the penalty.
 
 ```python
 import numpy as np
@@ -50,8 +55,8 @@ $\eta(x,g)=b_{g,0}+\sum_j x_j b_{g,j}$: use that segment’s intercept
 and slopes. `segments_` gives the order of rows in `coef_` and entries
 in `intercept_`.
 `cluster_labels_` reports connected components of pairs within
-`fusion_tol` in coefficient distance. Predictions use the fitted
-coefficients at solver precision. Prediction requires a segment seen
+`fusion_tol` in distance over the coefficients included in the fusion penalty.
+Predictions use the fitted coefficients at solver precision. Prediction requires a segment seen
 during fitting. For a shared fallback for unseen segments, see
 [data-shared lasso](data-shared.md). The complete-graph penalty has quadratically many pairs
 in the number of levels, so start with modest cardinality.
