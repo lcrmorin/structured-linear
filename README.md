@@ -15,7 +15,18 @@ review has been limited, and the implementation and statistical methods have
 not received an in-depth independent review. Validate the package on your own
 data before relying on it for consequential decisions.
 
-## Models and groupers
+## Groupers
+
+| Grouper | Use it to |
+| --- | --- |
+| `GaussianCategoryGrouper` | Share full linear equations, slopes only, or intercepts only across categories. |
+| `ResponseProfileGrouper` | Group categories with similar continuous or binary response profiles in common predictor cells. |
+
+Fit either grouper on training data or inside a scikit-learn pipeline, then read
+`category_map_` for the mapping and `grouping_report_` for the diagnostics.
+[Grouping guide](docs/groupers.md) · [Worked pipeline example](docs/grouping-pipeline-example.md) · [References](#references)
+
+## Models
 
 | What you want to do | Entry point |
 | --- | --- |
@@ -23,8 +34,6 @@ data before relying on it for consequential decisions.
 | Build a scorecard that can merge adjacent bins | `FusedScorecard()` |
 | Fit shared slopes with sparse segment-specific adjustments | `DataSharedLasso()` |
 | Fuse equations or selected effects across unordered categories | `CategoryFusion()` |
-| Learn a category map by sharing selected Gaussian coefficients | `GaussianCategoryGrouper` |
-| Learn a category map from continuous or binary response profiles | `ResponseProfileGrouper` |
 
 ## Install
 
@@ -56,24 +65,6 @@ By default, the model infers binary classification for two class labels
 and regression for other numeric targets. Set `task="regression"` or
 `task="classification"` to override inference or when a cross-validation
 tool needs the task before fitting. [Model interface and task detection](docs/estimators.md#choose-a-model-and-task)
-
-## Groupers
-
-Import either grouper from `structured_linear` to learn a reusable category map
-before fitting a downstream model.
-
-| Grouper | Use it to |
-| --- | --- |
-| `GaussianCategoryGrouper` | Share full linear equations, slopes only, or intercepts only across categories. |
-| `ResponseProfileGrouper` | Group categories with similar continuous or binary response profiles in common predictor cells. |
-
-Both transformers learn inside each training fold when used in a scikit-learn
-pipeline. After fitting, `category_map_` gives the mapping and `grouping_report_`
-gives category counts, merge costs, and any overlap constraints that stopped
-merging. Response-profile grouping uses the same `task="auto"`,
-`"regression"`, and `"classification"` options as the model entry points.
-Gaussian grouping uses regression. Fit either grouper and read `category_map_`
-when you only need the map. [Grouping guide](docs/groupers.md) · [Worked pipeline example](docs/grouping-pipeline-example.md) · [References](#references)
 
 ## Fit a lending-style classifier
 
