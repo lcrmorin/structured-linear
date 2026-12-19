@@ -36,6 +36,14 @@ family's existing constructor parameters.
   choose the task explicitly, you receive the concrete scikit-learn class
   with its original parameter names and fitted attributes.
 
+With automatic task inference, shared settings can be tuned by their usual
+names. Use `{"model__alpha": [0.01, 0.1]}` in a `GridSearchCV` parameter grid
+when the pipeline's estimator step is named `model`. Setting a shared
+parameter updates both task templates. You can also set task-specific values
+with names such as `regressor__alpha` or `classifier__alpha` on the model.
+Use one form per parameter in a single call. Set an explicit task or choose
+the splitter and scoring metric explicitly when using cross-validation.
+
 ## From model score to prediction
 
 Each family computes a score $\eta(x)$ from a row after preprocessing.

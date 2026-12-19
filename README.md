@@ -7,6 +7,16 @@
 
 Structured Linear provides category groupers and scikit-learn estimators for interpretable regression and binary classification. In lending, they can model effects that vary with loan characteristics, build scorecards from ordered bins, or share information across loan segments.
 
+## AI assistance and review status
+
+Much of Structured Linear's code, tests, and documentation was generated with
+AI assistance. Releases undergo automated tests and installation checks. Human
+review has been limited, and the implementation and statistical methods have
+not received an in-depth independent review. Validate the package on your own
+data before relying on it for consequential decisions.
+
+## Models and groupers
+
 | What you want to do | Entry point |
 | --- | --- |
 | Fit predictor slopes that vary with selected modifiers | `Pliable()` |
@@ -63,7 +73,7 @@ gives category counts, merge costs, and any overlap constraints that stopped
 merging. Response-profile grouping uses the same `task="auto"`,
 `"regression"`, and `"classification"` options as the model entry points.
 Gaussian grouping uses regression. Fit either grouper and read `category_map_`
-when you only need the map. [Grouping guide and pipeline example](docs/groupers.md) · [References](#references)
+when you only need the map. [Grouping guide](docs/groupers.md) · [Worked pipeline example](docs/grouping-pipeline-example.md) · [References](#references)
 
 ## Fit a lending-style classifier
 

@@ -20,12 +20,12 @@ constructor parameters of the corresponding
 
 ::: structured_linear.GaussianCategoryGrouper
     options:
-      members: [fit, transform, get_feature_names_out]
+      members: [fit, transform, get_feature_names_out, category_table, merge_table]
       inherited_members: true
 
 ::: structured_linear.ResponseProfileGrouper
     options:
-      members: [fit, transform, get_feature_names_out]
+      members: [fit, transform, get_feature_names_out, category_table, merge_table]
       inherited_members: true
 
 Read `category_map_` after fitting to use the map on its own. The original

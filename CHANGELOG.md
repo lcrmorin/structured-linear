@@ -2,6 +2,12 @@
 
 ## 0.3.2
 
+- Allow automatic estimators to tune shared settings by their usual parameter
+  names in scikit-learn parameter grids.
+- Add category and merge tables for fitted groupers, plus a worked example
+  covering training, tuning, unseen categories and deployment.
+- Document AI assistance and the scope of human review.
+
 - Add one PascalCase entry point per model family with automatic task
   detection and an explicit task override. Existing estimator class imports remain available.
 - Give response-profile grouping the same task names and automatic detection

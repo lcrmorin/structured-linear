@@ -11,6 +11,14 @@ family has one entry point for regression and binary classification.
 
 [Install the package and fit your first model](getting-started.md).
 
+## AI assistance and review status
+
+Much of Structured Linear's code, tests, and documentation was generated with
+AI assistance. Releases undergo automated tests and installation checks. Human
+review has been limited, and the implementation and statistical methods have
+not received an in-depth independent review. Validate the package on your own
+data before relying on it for consequential decisions.
+
 ## Models and groupers
 
 | Method | Use it when | Entry point |

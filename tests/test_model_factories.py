@@ -71,6 +71,35 @@ def test_primary_pascal_case_names_preserve_existing_imports():
         ("DataSharedLasso", "data_shared_lasso"),
         ("CategoryFusion", "category_fusion"),
     ):
-        assert getattr(sl, canonical) is getattr(sl, alias) is getattr(models, canonical)
+        assert (
+            getattr(sl, canonical) is getattr(sl, alias) is getattr(models, canonical)
+        )
     assert sl.GaussianCategoryGrouper is groupers.GaussianCategoryGrouper
     assert sl.ResponseProfileGrouper is groupers.ResponseProfileGrouper
+
+
+def test_automatic_estimator_tunes_shared_parameters_in_a_pipeline():
+    from sklearn.model_selection import GridSearchCV
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    X = np.arange(12.0).reshape(-1, 1)
+    y = X[:, 0] * 0.75
+    model = pliable(alpha=0.1)
+    assert model.get_params()["alpha"] == 0.1
+    assert "alpha" not in model.get_params(deep=False)
+    grid = GridSearchCV(
+        make_pipeline(StandardScaler(), model),
+        {"_autoestimator__alpha": [0.01, 0.2]},
+        cv=3,
+        scoring="neg_mean_squared_error",
+    ).fit(X, y)
+    selected = grid.best_estimator_[-1]
+    alpha = grid.best_params_["_autoestimator__alpha"]
+    assert selected.get_params()["alpha"] == alpha
+    assert selected.regressor.alpha == selected.classifier.alpha == alpha
+    assert selected.estimator_.alpha == alpha
+    assert clone(selected).get_params()["alpha"] == alpha
+    with pytest.raises(ValueError, match="task-specific parameter"):
+        model.set_params(alpha=0.2, classifier__alpha=0.3)
+    assert model.get_params()["alpha"] == 0.1

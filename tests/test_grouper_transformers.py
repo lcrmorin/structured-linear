@@ -151,3 +151,25 @@ def test_legacy_profile_transformer_with_no_task_attribute():
     grouper = ResponseProfileGrouper(n_groups=2, kind="binary")
     del grouper.task
     assert clone(grouper).fit(X, labels == "C").task_ == "classification"
+
+
+def test_report_tables_match_the_fitted_map_and_are_independent(grouper):
+    X, y, labels = fixture()
+    with pytest.raises(NotFittedError):
+        grouper.category_table()
+    with pytest.raises(NotFittedError):
+        grouper.merge_table()
+
+    grouper.fit(X, y)
+    assert grouper.category_table() == [
+        dict(category=label, group=grouper.category_map_[label], count=60)
+        for label in np.unique(labels)
+    ]
+    rows = grouper.merge_table()
+    report = grouper.grouping_report_
+    assert rows == [
+        dict(step=index, **merge)
+        for index, merge in enumerate(report["merges"], start=1)
+    ]
+    rows[0]["left"].clear()
+    assert report["merges"][0]["left"]

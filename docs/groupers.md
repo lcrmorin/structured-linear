@@ -122,6 +122,23 @@ logits for binary outcomes. Compare costs within a fitted path. When Gaussian
 BIC selects an earlier point, the report also includes later candidate
 merges and marks them outside the selected partition.
 
+### Read the category and merge tables
+
+`category_table()` returns one row per original category with its label,
+selected group ID, and training count. `merge_table()` returns one row per
+merge with the step number and the fields from the report. Both return lists
+of dictionaries and can be passed directly to a DataFrame constructor.
+
+```python
+from pprint import pprint
+
+pprint(grouper.category_table())
+pprint(grouper.merge_table())
+```
+
+See the [worked grouping pipeline](grouping-pipeline-example.md) for a
+complete example with cross-validation, an unseen category, and reload.
+
 ### Inspect an overlap stop
 
 A profile merge requires at least `min_shared_cells` cells with

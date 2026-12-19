@@ -1,5 +1,6 @@
 """Supervised category grouping transformers for scikit-learn pipelines."""
 
+from copy import deepcopy
 from numbers import Integral
 
 import numpy as np
@@ -72,6 +73,26 @@ class _CategoryGrouper(OneToOneFeatureMixin, TransformerMixin, BaseEstimator):
         result = X.copy()
         result[:, column] = codes
         return result.astype(float)
+
+    def category_table(self):
+        """Return one row per fitted category with its group and training count."""
+        check_is_fitted(self, ["category_map_", "grouping_report_"])
+        return [
+            {
+                "category": category,
+                "group": self.category_map_[category],
+                "count": count,
+            }
+            for category, count in self.grouping_report_["category_counts"].items()
+        ]
+
+    def merge_table(self):
+        """Return one row per merge in the evaluated greedy path."""
+        check_is_fitted(self, ["grouping_report_"])
+        return [
+            dict(step=index, **deepcopy(merge))
+            for index, merge in enumerate(self.grouping_report_["merges"], start=1)
+        ]
 
     def get_feature_names_out(self, input_features=None):
         """Return the input names and, if appended, the name of the group column."""

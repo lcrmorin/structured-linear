@@ -20,12 +20,53 @@ def _fitted_method(name):
     return supported
 
 
+def _same_parameter(left, right):
+    if left is right:
+        return True
+    if isinstance(left, (list, tuple)) and isinstance(right, type(left)):
+        return len(left) == len(right) and all(
+            _same_parameter(x, y) for x, y in zip(left, right)
+        )
+    try:
+        return np.array_equal(left, right)
+    except (TypeError, ValueError):
+        return False
+
+
 class _AutoEstimator(BaseEstimator):
     """Select a concrete estimator from the target supplied to fit."""
 
     def __init__(self, regressor, classifier):
         self.regressor = regressor
         self.classifier = classifier
+
+    def get_params(self, deep=True):
+        params = super().get_params(deep=deep)
+        if deep:
+            regression = self.regressor.get_params(deep=False)
+            classification = self.classifier.get_params(deep=False)
+            params.update(
+                (name, value)
+                for name, value in regression.items()
+                if name in classification
+                and _same_parameter(value, classification[name])
+            )
+        return params
+
+    def set_params(self, **params):
+        regression = params.get("regressor", self.regressor).get_params(deep=False)
+        classification = params.get("classifier", self.classifier).get_params(
+            deep=False
+        )
+        for name in regression.keys() & classification.keys() & params.keys():
+            if f"regressor__{name}" in params or f"classifier__{name}" in params:
+                raise ValueError(
+                    f"Set either {name!r} or its task-specific parameter, not both."
+                )
+            value = params.pop(name)
+            params[f"regressor__{name}"] = value
+            params[f"classifier__{name}"] = value
+        return super().set_params(**params)
 
     def __sklearn_tags__(self):
         if hasattr(self, "estimator_"):
