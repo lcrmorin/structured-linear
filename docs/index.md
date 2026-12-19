@@ -19,7 +19,16 @@ review has been limited, and the implementation and statistical methods have
 not received an in-depth independent review. Validate the package on your own
 data before relying on it for consequential decisions.
 
-## Models and groupers
+## Groupers
+
+| Method | Use it when | Entry point |
+| --- | --- | --- |
+| [Gaussian category grouping](groupers.md) | You need a map based on shared linear effects before fitting a predictor | `GaussianCategoryGrouper` |
+| [Response-profile grouping](groupers.md) | You need a map based on outcome profiles in common predictor cells | `ResponseProfileGrouper` |
+
+[Worked grouping pipeline](grouping-pipeline-example.md)
+
+## Models
 
 | Method | Use it when | Entry point |
 | --- | --- | --- |
@@ -27,17 +36,14 @@ data before relying on it for consequential decisions.
 | [Fused scorecard](fused.md) | Neighboring bands can share a score | `FusedScorecard()` |
 | [Data-shared lasso](data-shared.md) | Segments mostly behave alike but may need different slopes | `DataSharedLasso()` |
 | [Category fusion](category-fusion.md) | Unordered categories can share full equations or selected effects | `CategoryFusion()` |
-| [Gaussian category grouping](groupers.md) | You need a map based on shared linear effects before fitting a predictor | `GaussianCategoryGrouper` |
-| [Response-profile grouping](groupers.md) | You need a map based on outcome profiles in common predictor cells | `ResponseProfileGrouper` |
 
 The [API reference](api.md) lists parameters and fitted attributes.
 The [estimator guide](estimators.md) compares input formats and preprocessing.
 The [benchmark](benchmark.md) shows where the models helped and where a
 conventional baseline did just as well.
 
-## Learn groups, inspect a fit, or deploy it
+## Inspect or deploy a fit
 
-- Use the [category groupers](groupers.md) to learn a category map inside a pipeline. The Gaussian grouper shares selected coefficients and the response-profile grouper compares outcomes across common predictor cells.
 - Use the [estimator guide](estimators.md#explain-individual-predictions) to inspect fitted effects and explain a prediction.
 - Use the [save and export guide](model-export.md) to choose between a fitted Python pipeline, a standalone category map, or scoring equations for SQL.
 
