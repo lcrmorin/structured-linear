@@ -1,11 +1,17 @@
 """Structured linear regression and classification estimators."""
 
-from ._category_fusion import CategoryFusionClassifier, CategoryFusionRegressor
-from ._fused import FusedScorecardClassifier, FusedScorecardRegressor
-from ._pliable import PliableClassifier, PliableRegressor
-from ._shared import DataSharedLassoClassifier, DataSharedLassoRegressor
+from .models import (
+    CategoryFusionClassifier,
+    CategoryFusionRegressor,
+    DataSharedLassoClassifier,
+    DataSharedLassoRegressor,
+    FusedScorecardClassifier,
+    FusedScorecardRegressor,
+    PliableClassifier,
+    PliableRegressor,
+)
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = [
     "CategoryFusionClassifier",
     "CategoryFusionRegressor",

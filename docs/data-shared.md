@@ -26,6 +26,11 @@ $$
 `deviation_weight` sets $w$. Larger values penalize departures from shared
 slopes more strongly.
 
+Compare the shared and segment-specific slopes on the same predictor scale.
+Inspect `segment_deviations_` when deciding whether a larger
+`deviation_weight` gives the amount of pooling you want. Include unseen
+segments in validation when the shared fallback will be used in production.
+
 ## Fitted outputs
 
 The fitted values are available in `shared_coef_`,

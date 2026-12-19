@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.0
+
+- Add slopes-only and intercepts-only penalty modes to category-fusion
+  regression and binary classification. Full-equation fusion remains the
+  default.
+- Add Gaussian and response-profile category groupers, including
+  scikit-learn transformers for learning category maps within training folds.
+  The transformers support configurable unseen-category handling and provide
+  fitted reports with counts, merge costs, and overlap diagnostics.
+- Expose the estimators through `structured_linear.models` and the groupers
+  through `structured_linear.groupers`. Existing estimator imports remain
+  available.
+- Save and reload category maps and grouping reports as JSON and fitted
+  Python models with joblib.
+- Add local deployment bundles for fitted grouping pipelines, with input
+  schema validation, dependency version checks, and standalone map and
+  report files inside the bundle.
+- Expand the documentation for grouping, pipeline use, persistence,
+  estimator selection, and scoring export.
+
 ## 0.2.0
 
 - Add category-fusion regression and binary classification, with learned

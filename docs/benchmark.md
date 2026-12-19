@@ -39,6 +39,11 @@ question: how does the model compare with fitting one equation per segment?
 It stratifies by both segment and outcome and scores the combined held-out
 predictions, so the numbers are not directly comparable.
 
+Interpret scores within their own comparison. Different split, tuning, or
+preprocessing choices can change model rankings, and the reported losses
+do not measure whether particular interactions, bins, or category groups
+were recovered.
+
 ## Reproduce the comparison
 
 From an installed checkout, run `python benchmarks/compare_classifiers.py`.

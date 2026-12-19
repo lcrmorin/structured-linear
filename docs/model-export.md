@@ -1,9 +1,51 @@
-# Export scoring equations
+# Save and export fitted artifacts
 
-Use export when you want to score new rows outside Python or inspect the
-equation in a format that does not require the original estimator. Use
-[joblib](getting-started.md#save-and-reload-a-fitted-pipeline) instead if you
-want to reload a fitted Python pipeline, including its preprocessing.
+| Artifact | Use it for | API |
+| --- | --- | --- |
+| Fitted Python model or pipeline | Reproduce predictions with the original preprocessing and fitted methods in a compatible Python environment | `save_model`, `load_model` |
+| Category map JSON | Reuse original category labels and group IDs in another workflow | `save_mapping`, `load_mapping` |
+| Deployment ZIP | Ship a fitted grouping pipeline, input schema, dependency versions, map, and report together | `save_bundle`, `load_bundle` |
+| Grouping report JSON | Inspect the chosen groups, costs, and overlap constraints without loading the model | `save_grouping_report`, `load_grouping_report` |
+| Scoring dictionary or SQL | Inspect fitted coefficients or score already-transformed rows outside Python | `to_dict`, `to_sql` |
+
+See the [Python persistence examples](getting-started.md#save-and-reload-a-fitted-pipeline).
+A saved pipeline that includes a grouper retains its fitted map and report.
+A standalone map contains the labels and IDs. Keep the feature order and
+preprocessing with any deployment that uses scoring equations.
+
+## Bundle a grouping pipeline
+
+Save a fitted scikit-learn pipeline whose first step is a
+[category grouper](groupers.md). The bundle preserves every later step,
+including encoders, scalers, and the final predictor. Save it in the
+environment where you trained it. Supply `source_commit` for a local
+checkout when you know its revision.
+
+```python
+from structured_linear.deployment import load_bundle, save_bundle
+
+save_bundle(pipeline, "scoring.zip")
+bundle = load_bundle("scoring.zip")
+predictions = bundle.predict(X_new)
+```
+
+For classifiers, use `bundle.predict_proba(X_new)` for probabilities.
+The bundle checks the raw input column count, numeric columns, and the
+unseen-category policy before calling the pipeline. If training used named
+columns, prediction requires the same names in the same order. For an
+unnamed input array, the caller supplies the columns in their original
+positions. Numeric strings are rejected. Numeric missing values still
+require downstream steps that handle them.
+
+The ZIP contains `manifest.json`, `category-map.json`, `grouping-report.json`,
+and `model.joblib`. The manifest records the bundle format version, input
+schema, optional source commit, and versions of Python, Structured Linear,
+NumPy, SciPy, scikit-learn, joblib, and array-api-compat. Loading checks
+those versions by default. Use `strict_versions=False` only after verifying
+prediction parity in the target environment. Only load trusted bundles.
+The JSON map and report can be inspected independently of the Python model.
+
+## Export scoring equations
 
 Export any fitted Structured Linear estimator with
 `structured_linear.export.to_dict`. The result is a JSON-compatible

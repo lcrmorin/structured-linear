@@ -31,6 +31,11 @@ $\beta_j+z^\top\theta_j$. The intercept $b$ and modifier main effects
 $\gamma$ are unpenalized. With no modifiers, the penalty reduces to
 $\alpha(1-r)\lVert\beta\rVert_1$. Scale inputs upstream when their units differ.
 
+When choosing `alpha` and `l1_ratio`, inspect both validation loss and the
+interactions that remain. A coefficient in `coef_` is the predictor effect
+at zero for all its modifiers. Center numeric modifier columns at a meaningful
+reference if that baseline matters to the interpretation.
+
 ## Fitted outputs
 
 Use `coef_` for input-column main effects and `interaction_coef_` for modifier

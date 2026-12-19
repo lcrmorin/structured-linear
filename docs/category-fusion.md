@@ -116,3 +116,9 @@ devices in float32 and float64. Category labels, row-selection metadata,
 and the final cluster graph use CPU processing. The fitted cluster labels
 are returned to the input device. See the [hardware support table](estimators.md#pytorch-hardware-verification)
 for verified CUDA and Apple MPS configurations.
+
+## Group categories before fitting
+
+Use the [category groupers](groupers.md) when you need a fitted category map
+before training a downstream model. Both groupers can run inside a scikit-learn
+pipeline and report the merge path.

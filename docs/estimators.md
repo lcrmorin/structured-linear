@@ -12,7 +12,7 @@ with columns ordered by `classes_`. All estimators support scikit-learn's
 | Model-specific input | Numeric modifier columns | Ordered numeric bin codes | Segment label column | One nominal segment column |
 | Penalty strength | `alpha >= 0` | `alpha > 0` | `alpha > 0` | `alpha > 0` |
 | Sample weights | Both estimators | Both estimators | Both estimators | Both estimators |
-| Intercept | On by default, configurable | Always fitted | Always fitted | Always fitted and included in fusion |
+| Intercept | On by default, configurable | Always fitted | Always fitted | Always fitted and fused in full or intercepts mode |
 | Reuse a solution | Optional warm start across fits | Warm starts within a requested penalty path | No | No |
 | Main fitted effects | `coef_`, `interaction_coef_` | `bin_scores_`, `score_table()` | `shared_coef_`, `segment_deviations_`, `segment_coef_` | `coef_`, `intercept_`, `cluster_labels_` |
 
@@ -54,7 +54,7 @@ In the classification formula, $y=1$ means `classes_[1]` and $y=0$ means
 - **Pliable lasso.** Scale continuous predictors and modifiers upstream when their units differ. Encode categorical modifiers numerically. Scaling changes the penalty applied to interaction effects.
 - **Fused scorecards.** Bin continuous inputs upstream, then pass the ordered codes directly. Column scaling is unnecessary. Declare `bin_order` when numeric sort order differs from the intended order or when the binner can emit codes absent from the fit.
 - **Data-shared lasso.** Scale continuous predictors upstream and pass the segment column through unchanged. The segment label selects a coefficient vector. Keep its column at the position specified by `segment_feature`.
-- **[Category fusion](category-fusion.md).** Scale numeric predictors upstream and pass the nominal segment column through unchanged. The penalty can fuse entire segment equations, including their intercepts.
+- **[Category fusion](category-fusion.md).** Scale numeric predictors upstream and pass the nominal segment column through unchanged. Set `fusion_mode` to share full equations, slopes, or intercepts. Center predictors at the same reference across categories when comparing intercepts.
 
 Fit preprocessing within each training fold, typically using a pipeline.
 Tune `alpha` separately for each estimator on your chosen metric. The same
@@ -79,6 +79,19 @@ See the [API reference](api.md) for family-specific controls, and the
 [category-fusion example](category-fusion.md#fit-a-regularization-path)
 for an example of changing `alpha` and counting equations.
 
+## Check the fit and prediction inputs
+
+| Model | Check before fitting | Check before predicting |
+| --- | --- | --- |
+| Pliable lasso | Verify the modifier columns and scale continuous inputs when units differ. | Reuse the fitted numeric encoding and column order. |
+| Fused scorecards | Declare the intended order if numeric bin codes sort differently. | Reuse the training binner. A bin needs to be observed or declared in the fitted order. |
+| Data-shared lasso | Keep the segment label in the designated column when scaling other features. | Unseen segments use the shared equation. |
+| Category fusion | Confirm enough information is available per category to estimate the equation. Read `converged_` and compare the groups at nearby penalties. | Supply a known category and the same numeric predictor scale. |
+
+Use [premerging](groupers.md) if the category map must be available before fitting
+the prediction model. In either workflow, use validation loss to assess
+prediction and inspect group membership separately when recovery is the goal.
+
 ## Sample weights
 
 All estimators accept a finite, nonnegative scalar or one weight per
@@ -94,8 +107,8 @@ positive total weight.
 
 For example, with metadata routing disabled, pass weights to the named
 model step as `pipeline.fit(X, y, model__sample_weight=weights)`.
-This weights the estimator's loss. Fit any weighted preprocessing
-separately or route the weights to the preprocessing step as well.
+This weights the estimator's loss. The category groupers learn from unweighted
+training rows.
 
 ## Explain individual predictions
 

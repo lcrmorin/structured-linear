@@ -30,6 +30,16 @@ python -m pip install "structured-linear @ git+https://github.com/lcrmorin/struc
 
 The Python import name is `structured_linear`.
 
+## Group categories before fitting
+
+Use `structured_linear.groupers` to learn a map from original category labels
+to group IDs on training rows. `group_categories` uses Gaussian regression
+summaries and supports full-equation, slopes-only, and intercepts-only sharing.
+`group_response_profiles` compares response profiles for continuous or binary
+outcomes in shared predictor cells. All estimators are available from
+`structured_linear.models` and from their existing top-level imports.
+See the [category grouping guide](docs/groupers.md).
+
 ## Fit a lending-style classifier
 
 This toy example uses scaled duration as a predictor and loan purpose as the segment label. The final column selects the segment and is excluded from the numeric predictor matrix.
@@ -51,6 +61,7 @@ print(model.predict_proba(new_applications)[:, 1])  # Probability of label 1.
 
 For cross-validation, fit scaling or binning inside each training fold. Pliable estimators take numeric modifier columns. Fused scorecards take ordered bin codes. Data-shared estimators take a designated segment column and use the shared fit for an unseen segment.
 
+- [Save and export](docs/model-export.md)
 - [API reference](https://lcrmorin.github.io/structured-linear/api/)
 - [Estimator guide and preprocessing](https://lcrmorin.github.io/structured-linear/estimators/)
 - [Data-shared lasso on German Credit](https://lcrmorin.github.io/structured-linear/data-shared-example/)

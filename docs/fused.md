@@ -22,6 +22,11 @@ $$
 \alpha\sum_j\sum_{k=2}^{K_j}|s_{jk}-s_{j,k-1}|.
 $$
 
+Fit the binner inside each training fold when it uses training statistics or
+outcomes. Reuse its fitted boundaries at prediction time. Use the same
+ordered codes when comparing two penalties so changes to the score table
+reflect fusion on a common binning.
+
 ## Fitted outputs
 
 The first bin in each feature has a zero reference effect. `score_table()`

@@ -25,6 +25,12 @@ The [estimator guide](estimators.md) compares input formats and preprocessing.
 The [benchmark](benchmark.md) shows where the models helped and where a
 conventional baseline did just as well.
 
+## Learn groups, inspect a fit, or deploy it
+
+- Use the [category groupers](groupers.md) to learn a category map inside a pipeline. The Gaussian grouper shares selected coefficients and the response-profile grouper compares outcomes across common predictor cells.
+- Use the [estimator guide](estimators.md#explain-individual-predictions) to inspect fitted effects and explain a prediction.
+- Use the [save and export guide](model-export.md) to choose between a fitted Python pipeline, a standalone category map, or scoring equations for SQL.
+
 ## When not to use it
 
 Start with ordinary linear or logistic regression if a single equation is
