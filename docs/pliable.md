@@ -50,12 +50,12 @@ At prediction time, use the same numeric columns and modifier encoding. The clas
 ## Regression and classification example
 
 ```python
-from structured_linear import PliableClassifier, PliableRegressor
+from structured_linear import Pliable
 
 X = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]]
-reg = PliableRegressor(modifier_features=[1], alpha=0.05)
+reg = Pliable(task="regression", modifier_features=[1], alpha=0.05)
 reg.fit(X, [0, 1, 2, 0, 2, 4])
-clf = PliableClassifier(modifier_features=[1], alpha=0.05)
+clf = Pliable(task="classification", modifier_features=[1], alpha=0.05)
 clf.fit(X, [0, 0, 1, 0, 1, 1])
 print(reg.interaction_coef_, clf.predict_proba(X))
 ```

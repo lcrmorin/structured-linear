@@ -1,21 +1,21 @@
 # Category grouping before model fitting
 
-
-The groupers return a dictionary from original labels to integer group IDs.
-Fit the map on training rows and reuse it for the downstream model. Keep the
-original labels when some coefficients will remain category-specific. An unseen
-category has no entry in the training map.
+The fitted groupers expose a dictionary from original labels to integer group
+IDs in `category_map_`. Learn the map on training rows and reuse it for the
+downstream model. Keep the
+original labels when some coefficients will remain category-specific. The
+examples below use the last column of `X_train` for the category labels.
 
 ```python
-from structured_linear.groupers import group_categories, group_response_profiles
+from structured_linear import GaussianCategoryGrouper, ResponseProfileGrouper
 
-slope_groups = group_categories(x_train, y_train, categories_train, mode="slopes")
-response_groups = group_response_profiles(
-    x_train, y_train, categories_train, n_groups=2, kind="regression",
-)
+gaussian = GaussianCategoryGrouper(mode="slopes").fit(X_train, y_train)
+profiles = ResponseProfileGrouper(n_groups=2).fit(X_train, y_train)
+slope_groups = gaussian.category_map_
+response_groups = profiles.category_map_
 ```
 
-`group_categories` estimates one linear equation per category. It merges groups
+`GaussianCategoryGrouper` estimates one linear equation per category. It merges groups
 by the increase in squared error from sharing the selected coefficients.
 Choose `mode="full"`, `"slopes"`, or `"intercepts"`. Set `n_groups` to use a
 fixed group count, or omit it to choose by Gaussian BIC along the greedy path.
@@ -23,12 +23,30 @@ For intercept sharing, `anchor` sets the common predictor reference and
 defaults to zero. A category needs enough predictor variation to identify
 its linear equation.
 
-`group_response_profiles` learns common predictor cells from training features
-and compares category means or event rates across those cells. Set
-`kind="binary"` for a 0/1 target. The default `mode="full"` compares response
-levels. Use `mode="offset"` to allow a category-specific level shift when
-comparing profiles, on the logit scale for binary targets. The requested
-`n_groups` must be reachable through merges with sufficient cell overlap.
+`ResponseProfileGrouper` learns common predictor cells from training features
+and compares category means or event rates across those cells. The default
+`mode="full"` compares response levels. Use `mode="offset"` to allow a
+category-specific level shift, on the logit scale for binary targets. The
+requested `n_groups` must be reachable through merges with sufficient cell
+overlap.
+
+### Choose the response-profile task
+
+`ResponseProfileGrouper` uses the same task
+names as the [model families](estimators.md#choose-a-model-and-task).
+
+| Task | Behavior |
+| --- | --- |
+| `"auto"` (default) | Two class labels recognized as binary select classification. Continuous numeric targets, constant numeric targets, and numeric targets with more than two distinct values select regression. |
+| `"regression"` | Compare numeric outcome means, including when a numeric response takes only two values. |
+| `"classification"` | Compare event rates from exactly two labels. For labels such as `"no"` and `"yes"`, the second sorted label (`"yes"`) is the event. |
+
+After fitting, `ResponseProfileGrouper.task_` records the selected task.
+On classification fits, `classes_` holds the target labels in sorted order.
+The grouper needs `y` to learn the map. Transforming new rows uses the map
+and the input category. The legacy `kind="regression"` and `kind="binary"`
+arguments remain available. Gaussian grouping uses least squares for
+regression.
 
 For related regression-based agglomeration, see
 [clusterMLD](https://pmc.ncbi.nlm.nih.gov/articles/PMC10584088/).
@@ -48,7 +66,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder
-from structured_linear.groupers import GaussianCategoryGrouper
+from structured_linear import GaussianCategoryGrouper
 
 # X contains numeric predictors followed by one nominal category column.
 pipeline = make_pipeline(
@@ -94,6 +112,7 @@ from that fold's pipeline.
 | `stop_reason` | The path reached the requested count, ran to completion for BIC, or stopped at an overlap constraint. |
 | `overlap` | For profile grouping, the number of fitted cells, the minimum rows per group per cell, the minimum shared cells, and the blocked pairs and their shared-cell counts if overlap stopped the path. Gaussian grouping has no cell overlap constraint. |
 | `bic_by_group_count` | Gaussian BIC scores for the evaluated group counts when BIC selected the partition. |
+| `task`, `classes` | For response-profile grouping, the resolved task and sorted target labels for classification. |
 
 Costs report increases in the training merge objective. Gaussian costs are
 in squared-error units. Full response profiles use cell squared error for
@@ -112,12 +131,13 @@ blocks all remaining pairs before reaching `n_groups`, the default
 with the last reachable partition and records the reason and blocked pairs.
 
 ```python
-from structured_linear.groupers import ResponseProfileGrouper
+from structured_linear import ResponseProfileGrouper
 
 X = [[0, "A"], [1, "A"], [0, "B"], [1, "B"], [9, "C"], [10, "C"]]
 y = [0, 1, 0, 1, 3, 4]
 grouper = ResponseProfileGrouper(
     n_groups=1,
+    task="regression",
     min_leaf_rows=2,
     min_cell_count=1,
     min_shared_cells=1,
@@ -150,3 +170,11 @@ report = load_grouping_report("grouping-report.json")
 The versioned JSON preserves numeric and string labels. To deploy the report
 with the fitted map, pipeline, and input schema, use a
 [deployment bundle](model-export.md#bundle-a-grouping-pipeline).
+
+## Direct access to a category map
+
+Call `fit` on either grouper and read `category_map_` to get its training-derived
+map. Existing code can also import the original functions
+`group_categories` and `group_response_profiles` from
+`structured_linear.groupers`. Pass `return_report=True` to those functions
+to receive the map and report together.

@@ -1,70 +1,36 @@
 # API reference
 
-The estimators are available from `structured_linear.models` and `structured_linear`. See the
-[estimator guide](estimators.md) for preprocessing, scoring formulas,
-and tuning advice. Classifiers return probabilities in `classes_` order.
-[PliableClassifier](#structured_linear.PliableClassifier) has the same constructor
-parameters as [PliableRegressor](#structured_linear.PliableRegressor).
+## Model families
 
-::: structured_linear.PliableRegressor
-    options:
-      members: [fit, predict, predict_contributions]
-      inherited_members: true
+Each family has one entry point. By default it infers the task from the
+training target at fit time. Pass `task="classification"` or
+`task="regression"` to select explicitly. The options after `task` are the
+constructor parameters of the corresponding
+[concrete estimator](estimator-classes.md).
 
-::: structured_linear.PliableClassifier
-    options:
-      members: [fit, predict, predict_contributions, decision_function, predict_proba]
-      inherited_members: true
+::: structured_linear.Pliable
 
-::: structured_linear.FusedScorecardRegressor
-    options:
-      members: [fit, predict, score_table, predict_contributions]
-      inherited_members: true
+::: structured_linear.FusedScorecard
 
-::: structured_linear.FusedScorecardClassifier
-    options:
-      members: [fit, predict, score_table, predict_contributions, decision_function, predict_proba]
-      inherited_members: true
+::: structured_linear.DataSharedLasso
 
-::: structured_linear.DataSharedLassoRegressor
-    options:
-      members: [fit, predict, effect_table, predict_contributions]
-      inherited_members: true
-
-::: structured_linear.DataSharedLassoClassifier
-    options:
-      members: [fit, predict, effect_table, predict_contributions, decision_function, predict_proba]
-      inherited_members: true
-
-::: structured_linear.CategoryFusionRegressor
-    options:
-      members: [fit, predict, fit_path, effect_table, predict_contributions]
-      inherited_members: true
-
-::: structured_linear.CategoryFusionClassifier
-    options:
-      members: [fit, predict, fit_path, effect_table, predict_contributions, decision_function, predict_proba]
-      inherited_members: true
+::: structured_linear.CategoryFusion
 
 ## Pipeline groupers
 
-::: structured_linear.groupers.GaussianCategoryGrouper
+::: structured_linear.GaussianCategoryGrouper
     options:
       members: [fit, transform, get_feature_names_out]
       inherited_members: true
 
-::: structured_linear.groupers.ResponseProfileGrouper
+::: structured_linear.ResponseProfileGrouper
     options:
       members: [fit, transform, get_feature_names_out]
       inherited_members: true
 
-Use the functions below when you need a map without a scikit-learn transformer.
-Pass `return_report=True` to request the same diagnostics available as
-`grouping_report_` after fitting a transformer.
-
-::: structured_linear.groupers.group_categories
-
-::: structured_linear.groupers.group_response_profiles
+Read `category_map_` after fitting to use the map on its own. The original
+[map functions](groupers.md#direct-access-to-a-category-map) remain available
+for callers that already use them.
 
 ## Persistence
 

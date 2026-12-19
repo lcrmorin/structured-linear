@@ -34,7 +34,7 @@ This example treats loan purpose as a segment label and scaled loan duration
 as a numeric predictor.
 
 ```python
-from structured_linear import DataSharedLassoClassifier
+from structured_linear import DataSharedLasso
 
 # Columns are scaled duration and loan purpose, in that order.
 applications = [
@@ -43,7 +43,7 @@ applications = [
     [0.5, "household"], [1.5, "household"],
 ]
 bad_credit = [0, 0, 1, 1, 0, 1, 1, 0]
-model = DataSharedLassoClassifier(segment_feature=1, alpha=0.02).fit(applications, bad_credit)
+model = DataSharedLasso(task="classification", segment_feature=1, alpha=0.02).fit(applications, bad_credit)
 
 new_applications = [[0.5, "car"], [0.5, "household"]]
 print(model.predict_proba(new_applications)[:, 1])  # Probability of label 1.
@@ -67,10 +67,10 @@ Only load model files from trusted sources, using matching dependency versions.
 ```python
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
-from structured_linear import PliableRegressor
+from structured_linear import Pliable
 from structured_linear.persistence import load_model, save_model
 
-pipeline = make_pipeline(StandardScaler(), PliableRegressor(alpha=0.01))
+pipeline = make_pipeline(StandardScaler(), Pliable(task="regression", alpha=0.01))
 pipeline.fit([[0], [1], [2]], [0, 1, 2])
 save_model(pipeline, "model.joblib")
 restored = load_model("model.joblib")

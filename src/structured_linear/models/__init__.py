@@ -5,7 +5,26 @@ from .._fused import FusedScorecardClassifier, FusedScorecardRegressor
 from .._pliable import PliableClassifier, PliableRegressor
 from .._shared import DataSharedLassoClassifier, DataSharedLassoRegressor
 
+from ._factories import (
+    CategoryFusion,
+    DataSharedLasso,
+    FusedScorecard,
+    Pliable,
+    category_fusion,
+    data_shared_lasso,
+    fused_scorecard,
+    pliable,
+)
+
 __all__ = [
+    "CategoryFusion",
+    "DataSharedLasso",
+    "FusedScorecard",
+    "Pliable",
+    "category_fusion",
+    "data_shared_lasso",
+    "fused_scorecard",
+    "pliable",
     "CategoryFusionClassifier",
     "CategoryFusionRegressor",
     "DataSharedLassoClassifier",

@@ -87,3 +87,49 @@ def test_binary_profiles_and_insufficient_overlap():
 
 def test_estimator_namespace_preserves_class_identity():
     assert NamespacedRegressor is CategoryFusionRegressor
+
+
+def test_response_profile_task_inference_preserves_binary_label_equivalence():
+    x, _, category = fixture()
+    binary = np.r_[np.tile(np.arange(20) < 4, 6), np.tile(np.arange(20) < 16, 3)]
+    y = np.where(binary, "yes", "no")
+    for mode in ("full", "offset"):
+        mapping, report = group_response_profiles(
+            x, y, category, n_groups=2, mode=mode, return_report=True
+        )
+        expected, numeric_report = group_response_profiles(
+            x,
+            binary,
+            category,
+            n_groups=2,
+            mode=mode,
+            task="classification",
+            return_report=True,
+        )
+        assert mapping == expected == {"A": 0, "B": 0, "C": 1}
+        assert report["task"] == "classification"
+        assert report["classes"] == ["no", "yes"]
+        assert report["merges"] == numeric_report["merges"]
+
+
+def test_response_profile_task_override_and_legacy_kind():
+    x, _, category = fixture()
+    target = np.where(category == "C", 1, 0)
+    _, regression = group_response_profiles(
+        x, target, category, n_groups=2, task="regression", return_report=True
+    )
+    assert regression["task"] == "regression"
+    assert regression["classes"] is None
+    assert regression["cost_metric"] == "cell_squared_error_increase"
+    _, legacy = group_response_profiles(
+        x, np.zeros(len(x)), category, n_groups=2, kind="binary", return_report=True
+    )
+    assert legacy["classes"] == [0, 1]
+    with pytest.raises(ValueError, match="different tasks"):
+        group_response_profiles(
+            x, target, category, n_groups=2, task="regression", kind="binary"
+        )
+    with pytest.raises(ValueError, match="exactly two class labels"):
+        group_response_profiles(
+            x, category, category, n_groups=2, task="classification"
+        )

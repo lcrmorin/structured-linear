@@ -9,6 +9,7 @@ from ._category_fusion import _CategoryFusion
 from ._fused import _FusedScorecard
 from ._pliable import _PliableBase
 from ._shared import _DataSharedLasso
+from .models._factories import _AutoEstimator
 
 
 def _scalar(value):
@@ -34,6 +35,9 @@ def _equation(intercept, coefficients, columns):
 
 def to_dict(model):
     """Return a JSON-compatible description of a fitted scoring equation."""
+    if isinstance(model, _AutoEstimator):
+        check_is_fitted(model)
+        model = model.estimator_
     if not isinstance(model, (_CategoryFusion, _DataSharedLasso, _FusedScorecard, _PliableBase)):
         raise TypeError("Expected a Structured Linear estimator.")
     check_is_fitted(model)

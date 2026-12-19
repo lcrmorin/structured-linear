@@ -50,12 +50,12 @@ its effect.
 ## Regression and classification example
 
 ```python
-from structured_linear import FusedScorecardClassifier, FusedScorecardRegressor
+from structured_linear import FusedScorecard
 
 X = [[0], [0], [1], [1], [2], [2]]
-reg = FusedScorecardRegressor(alpha=0.02, path_alphas=[0.05, 0.2])
+reg = FusedScorecard(task="regression", alpha=0.02, path_alphas=[0.05, 0.2])
 reg.fit(X, [0, 0, 1, 1, 3, 3])
-clf = FusedScorecardClassifier(alpha=0.02)
+clf = FusedScorecard(task="classification", alpha=0.02)
 clf.fit(X, [0, 0, 0, 1, 1, 1])
 print(reg.score_table(), clf.predict_proba(X))
 ```

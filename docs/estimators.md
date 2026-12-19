@@ -16,6 +16,26 @@ with columns ordered by `classes_`. All estimators support scikit-learn's
 | Reuse a solution | Optional warm start across fits | Warm starts within a requested penalty path | No | No |
 | Main fitted effects | `coef_`, `interaction_coef_` | `bin_scores_`, `score_table()` | `shared_coef_`, `segment_deviations_`, `segment_coef_` | `coef_`, `intercept_`, `cluster_labels_` |
 
+## Choose a model and task
+
+Use `Pliable()`, `FusedScorecard()`, `DataSharedLasso()`, or
+`CategoryFusion()` from `structured_linear`. Each accepts the model
+family's existing constructor parameters.
+
+- With `task="auto"` (the default), a two-class target identified by
+  scikit-learn as binary selects classification. Continuous numeric targets,
+  numeric targets with more than two distinct values, and constant numeric
+  targets select regression. Multiclass string targets raise an error.
+- Choose `task="classification"` for stratified cross-validation,
+  classifier-aware scoring, or other tools that need to identify the task
+  before fitting. Choose `task="regression"` for a numeric response with
+  two possible values when you want regression.
+- In automatic mode, `task_` records the selected task and `estimator_`
+  exposes fitted coefficients and family-specific methods. The common
+  prediction methods are available on the automatic estimator. When you
+  choose the task explicitly, you receive the concrete scikit-learn class
+  with its original parameter names and fitted attributes.
+
 ## From model score to prediction
 
 Each family computes a score $\eta(x)$ from a row after preprocessing.

@@ -7,12 +7,14 @@
 
 Structured Linear provides category groupers and scikit-learn estimators for interpretable regression and binary classification. In lending, they can model effects that vary with loan characteristics, build scorecards from ordered bins, or share information across loan segments.
 
-| What you want to model | Regressor | Binary classifier |
-| --- | --- | --- |
-| Predictor slopes that vary with selected modifiers | `PliableRegressor` | `PliableClassifier` |
-| Scorecards that can merge adjacent bins | `FusedScorecardRegressor` | `FusedScorecardClassifier` |
-| Shared slopes with sparse segment-specific adjustments | `DataSharedLassoRegressor` | `DataSharedLassoClassifier` |
-| Nominal categories that can share an entire regression equation | `CategoryFusionRegressor` | `CategoryFusionClassifier` |
+| What you want to do | Entry point |
+| --- | --- |
+| Fit predictor slopes that vary with selected modifiers | `Pliable()` |
+| Build a scorecard that can merge adjacent bins | `FusedScorecard()` |
+| Fit shared slopes with sparse segment-specific adjustments | `DataSharedLasso()` |
+| Fuse equations or selected effects across unordered categories | `CategoryFusion()` |
+| Learn a category map by sharing selected Gaussian coefficients | `GaussianCategoryGrouper` |
+| Learn a category map from continuous or binary response profiles | `ResponseProfileGrouper` |
 
 ## Install
 
@@ -30,10 +32,25 @@ python -m pip install "structured-linear @ git+https://github.com/lcrmorin/struc
 
 The Python import name is `structured_linear`.
 
+## Fit a model
+
+```python
+from structured_linear import Pliable
+
+model = Pliable(modifier_features=[1], alpha=0.05)
+model.fit(X_train, y_train)
+predictions = model.predict(X_new)
+```
+
+By default, the model infers binary classification for two class labels
+and regression for other numeric targets. Set `task="regression"` or
+`task="classification"` to override inference or when a cross-validation
+tool needs the task before fitting. [Model interface and task detection](docs/estimators.md#choose-a-model-and-task)
+
 ## Groupers
 
-Use `structured_linear.groupers` to learn a reusable category map before fitting
-a downstream model.
+Import either grouper from `structured_linear` to learn a reusable category map
+before fitting a downstream model.
 
 | Grouper | Use it to |
 | --- | --- |
@@ -43,15 +60,17 @@ a downstream model.
 Both transformers learn inside each training fold when used in a scikit-learn
 pipeline. After fitting, `category_map_` gives the mapping and `grouping_report_`
 gives category counts, merge costs, and any overlap constraints that stopped
-merging. Use `group_categories` or `group_response_profiles` when you only need
-the map. [Grouping guide and pipeline example](docs/groupers.md) · [References](#references)
+merging. Response-profile grouping uses the same `task="auto"`,
+`"regression"`, and `"classification"` options as the model entry points.
+Gaussian grouping uses regression. Fit either grouper and read `category_map_`
+when you only need the map. [Grouping guide and pipeline example](docs/groupers.md) · [References](#references)
 
 ## Fit a lending-style classifier
 
 This toy example uses scaled duration as a predictor and loan purpose as the segment label. The final column selects the segment and is excluded from the numeric predictor matrix.
 
 ```python
-from structured_linear import DataSharedLassoClassifier
+from structured_linear import DataSharedLasso
 
 applications = [
     [-1.5, "car"], [-0.5, "car"], [0.5, "car"], [1.5, "car"],
@@ -60,7 +79,7 @@ applications = [
 ]
 bad_credit = [0, 0, 1, 1, 1, 1, 0, 0]
 
-model = DataSharedLassoClassifier(segment_feature=1, alpha=0.02).fit(applications, bad_credit)
+model = DataSharedLasso(task="classification", segment_feature=1, alpha=0.02).fit(applications, bad_credit)
 new_applications = [[0.5, "car"], [0.5, "household"]]
 print(model.predict_proba(new_applications)[:, 1])  # Probability of label 1.
 ```

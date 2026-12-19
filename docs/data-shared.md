@@ -53,12 +53,12 @@ baseline shifts.
 ## Regression and classification example
 
 ```python
-from structured_linear import DataSharedLassoClassifier, DataSharedLassoRegressor
+from structured_linear import DataSharedLasso
 
 X = [[0, "A"], [1, "A"], [2, "A"], [0, "B"], [1, "B"], [2, "B"]]
-reg = DataSharedLassoRegressor(segment_feature=1, alpha=0.05)
+reg = DataSharedLasso(task="regression", segment_feature=1, alpha=0.05)
 reg.fit(X, [0, 1, 2, 0, 2, 4])
-clf = DataSharedLassoClassifier(segment_feature=1, alpha=0.05)
+clf = DataSharedLasso(task="classification", segment_feature=1, alpha=0.05)
 clf.fit(X, [0, 0, 1, 0, 1, 1])
 print(reg.segment_coef_, clf.predict_proba([[1, "new segment"]]))
 ```

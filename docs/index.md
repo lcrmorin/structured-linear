@@ -7,18 +7,20 @@
 
 Structured Linear is for problems where one ordinary linear or logistic model
 is too rigid, but you still want to explain what each input does. Each model
-family has a regressor and a binary classifier.
+family has one entry point for regression and binary classification.
 
 [Install the package and fit your first model](getting-started.md).
 
-## Which model should I use?
+## Models and groupers
 
-| Model family | Use it when | Estimators |
+| Method | Use it when | Entry point |
 | --- | --- | --- |
-| [Pliable lasso](pliable.md) | An input’s effect changes with another variable | `PliableRegressor`, `PliableClassifier` |
-| [Fused scorecard](fused.md) | Neighboring bands, such as income ranges, can share a score | `FusedScorecardRegressor`, `FusedScorecardClassifier` |
-| [Data-shared lasso](data-shared.md) | Segments mostly behave alike but may need a few different coefficients | `DataSharedLassoRegressor`, `DataSharedLassoClassifier` |
-| [Category fusion](category-fusion.md) | Some unordered categories can share the same equation | `CategoryFusionRegressor`, `CategoryFusionClassifier` |
+| [Pliable lasso](pliable.md) | An input’s effect changes with another variable | `Pliable()` |
+| [Fused scorecard](fused.md) | Neighboring bands can share a score | `FusedScorecard()` |
+| [Data-shared lasso](data-shared.md) | Segments mostly behave alike but may need different slopes | `DataSharedLasso()` |
+| [Category fusion](category-fusion.md) | Unordered categories can share full equations or selected effects | `CategoryFusion()` |
+| [Gaussian category grouping](groupers.md) | You need a map based on shared linear effects before fitting a predictor | `GaussianCategoryGrouper` |
+| [Response-profile grouping](groupers.md) | You need a map based on outcome profiles in common predictor cells | `ResponseProfileGrouper` |
 
 The [API reference](api.md) lists parameters and fitted attributes.
 The [estimator guide](estimators.md) compares input formats and preprocessing.

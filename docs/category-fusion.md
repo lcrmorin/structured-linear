@@ -36,7 +36,7 @@ contribute similarly to the penalty.
 
 ```python
 import numpy as np
-from structured_linear import CategoryFusionRegressor
+from structured_linear import CategoryFusion
 
 X = np.array([
     [-1, "north"], [1, "north"],
@@ -45,7 +45,7 @@ X = np.array([
 ], dtype=object)
 y = [-1, 1, -1, 1, 4, 2]
 
-model = CategoryFusionRegressor(segment_feature=-1, alpha=0.01).fit(X, y)
+model = CategoryFusion(task="regression", segment_feature=-1, alpha=0.01).fit(X, y)
 print(dict(zip(model.segments_, map(int, model.cluster_labels_))))
 print(model.predict([[0.5, "north"]]))
 ```

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.2
+
+- Add one PascalCase entry point per model family with automatic task
+  detection and an explicit task override. Existing estimator class imports remain available.
+- Give response-profile grouping the same task names and automatic detection
+  as the model entry points. Accept binary string labels and retain the
+  legacy `kind` argument. Gaussian grouping continues to use regression.
+- Expose both category grouper constructors at the package root and present
+  them alongside the model families in the README and documentation.
+
 ## 0.3.1
 
 - Support NumPy string targets with Array API feature arrays in

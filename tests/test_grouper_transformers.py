@@ -128,3 +128,26 @@ def test_refit_replaces_profile_report(grouper):
     grouper.fit(X, y)
     grouper.fit(X[labels != "C"], y[labels != "C"])
     assert grouper.grouping_report_["category_counts"] == {"A": 60, "B": 60}
+
+
+def test_profile_transformer_learns_string_labels_and_resets_task_on_refit():
+    from sklearn.linear_model import LogisticRegression
+
+    X, y, labels = fixture()
+    binary = np.where(labels == "C", "yes", "no")
+    pipeline = make_pipeline(
+        ResponseProfileGrouper(n_groups=2), LogisticRegression()
+    ).fit(X, binary)
+    grouper = pipeline[0]
+    assert grouper.task_ == "classification"
+    np.testing.assert_array_equal(grouper.classes_, ["no", "yes"])
+    assert pipeline.predict(X).shape == binary.shape
+    assert grouper.fit(X, y).task_ == "regression"
+    assert not hasattr(grouper, "classes_")
+
+
+def test_legacy_profile_transformer_with_no_task_attribute():
+    X, _, labels = fixture()
+    grouper = ResponseProfileGrouper(n_groups=2, kind="binary")
+    del grouper.task
+    assert clone(grouper).fit(X, labels == "C").task_ == "classification"

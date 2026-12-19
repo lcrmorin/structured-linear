@@ -30,9 +30,7 @@ class _CategoryGrouper(OneToOneFeatureMixin, TransformerMixin, BaseEstimator):
             raise ValueError(
                 "unknown_value must be a negative integer representable exactly as float64."
             )
-        X, y = validate_data(
-            self, X, y, dtype=object, ensure_all_finite=False, y_numeric=True
-        )
+        X, y = validate_data(self, X, y, dtype=object, ensure_all_finite=False)
         category_feature = self.category_feature
         if isinstance(category_feature, str):
             names = list(getattr(self, "feature_names_in_", ()))
@@ -138,7 +136,10 @@ class ResponseProfileGrouper(_CategoryGrouper):
 
     Select the nominal column by index or DataFrame column name with
     category_feature. The remaining columns are numeric predictors. The group
-    count, target kind, profile mode and cell controls match group_response_profiles.
+    count, task, profile mode and cell controls match group_response_profiles.
+    The default task="auto" infers regression or binary classification from
+    y and records it as task_. For classification, classes_ records the
+    two target labels in sorted order.
     Set on_overlap="keep" to fit with the last reachable partition if overlap
     blocks further merges. After fit, grouping_report_ records counts,
     selected groups, merge costs and overlap diagnostics.
@@ -149,12 +150,16 @@ class ResponseProfileGrouper(_CategoryGrouper):
     (default -1).
     """
 
+    # Pickles from earlier releases store kind but have no task parameter.
+    task = "auto"
+
     def __init__(
         self,
         *,
         n_groups,
         category_feature=-1,
-        kind="regression",
+        task="auto",
+        kind=None,
         mode="full",
         max_cells=16,
         min_leaf_rows=50,
@@ -167,6 +172,7 @@ class ResponseProfileGrouper(_CategoryGrouper):
     ):
         self.n_groups = n_groups
         self.category_feature = category_feature
+        self.task = task
         self.kind = kind
         self.mode = mode
         self.max_cells = max_cells
@@ -178,12 +184,24 @@ class ResponseProfileGrouper(_CategoryGrouper):
         self.unknown_value = unknown_value
         self.keep_original = keep_original
 
+    def fit(self, X, y):
+        """Learn the category map and record the selected target task."""
+        super().fit(X, y)
+        self.task_ = self.grouping_report_["task"]
+        classes = self.grouping_report_["classes"]
+        if classes is not None:
+            self.classes_ = np.asarray(classes)
+        elif hasattr(self, "classes_"):
+            del self.classes_
+        return self
+
     def _group(self, x, y, categories):
         return group_response_profiles(
             x,
             y,
             categories,
             n_groups=self.n_groups,
+            task=self.task,
             kind=self.kind,
             mode=self.mode,
             max_cells=self.max_cells,
