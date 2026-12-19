@@ -64,9 +64,9 @@ print(reg.interaction_coef_, clf.predict_proba(X))
 
 Both estimators accept dense arrays exposing `__array_namespace__` with
 `float32` or `float64` features. The end-to-end path is tested with
-`array-api-strict` on CPU. For classification, labels on this path must be
-numeric or boolean. Use the same namespace, dtype, and device at fit and
-prediction time.
+`array-api-strict` on CPU. For classification, supply numeric or boolean
+labels on the array backend, or string labels in a NumPy array. Use the same
+feature namespace, dtype, and device at fit and prediction time.
 
 ```python
 import array_api_strict as xp
@@ -79,8 +79,9 @@ prediction = model.predict(X)
 ```
 
 Predictions, coefficient arrays, and fitted column-index arrays stay in the
-input namespace and on the input device. Scalar
-diagnostics such as `objective_` are Python values. This support covers
+input namespace and on the input device. With string targets, `classes_`
+and `predict` return NumPy arrays while class probabilities stay on the
+feature device. Scalar diagnostics such as `objective_` are Python values. This support covers
 direct fit and inference calls. Both estimators also work with
 `GridSearchCV` using scikit-learn's default scoring and integer `cv`
 on `array-api-strict` CPU arrays with dispatch enabled.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+
+- Support NumPy string targets with Array API feature arrays in
+  `PliableClassifier`. Class labels stay in NumPy and scores and
+  probabilities stay on the feature device.
+- Highlight the category groupers and document their methodological
+  references in the README.
+
 ## 0.3.0
 
 - Add slopes-only and intercepts-only penalty modes to category-fusion

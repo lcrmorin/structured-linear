@@ -155,3 +155,21 @@ def test_pliable_numpy_features_with_device_targets_and_weights(classifier):
     )
     np.testing.assert_allclose(result.coef_, expected.coef_)
     np.testing.assert_allclose(result.predict(X), expected.predict(X))
+
+
+def test_pliable_string_labels_with_array_api_features():
+    from structured_linear import PliableClassifier
+
+    xp = pytest.importorskip("array_api_strict", minversion="2.6")
+    X = np.arange(16, dtype=float).reshape(8, 2)
+    labels = np.array(["a", "b", "a", "b", "b", "a", "b", "a"])
+    weights = np.array([1., 1., 2., 1., 2., 1., 1., 0.])
+    device = xp.Device("device1")
+    device_X = xp.asarray(X, device=device)
+    model = PliableClassifier(warm_start=True).fit(device_X, labels, weights)
+    model.fit(device_X, labels, weights)
+    expected = PliableClassifier().fit(X, labels, weights)
+    np.testing.assert_array_equal(model.classes_, expected.classes_)
+    np.testing.assert_array_equal(model.predict(device_X), expected.predict(X))
+    assert model.predict_proba(device_X).device == device
+    assert model.score(device_X, labels) == expected.score(X, labels)

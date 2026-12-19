@@ -44,6 +44,15 @@ def _host_input(value):
     return np.asarray(to_device(value, source.asarray(0).device))
 
 
+def _same_classes(old, new, xp):
+    if old is None or _namespace(old) is not _namespace(new):
+        return False
+    if _namespace(new) is np:
+        return np.array_equal(old, new)
+    return (old.device == new.device and old.shape == new.shape
+            and old.dtype == new.dtype and bool(xp.all(old == new)))
+
+
 def _array_api_input(value, X, xp, *, dtype=None):
     if _namespace(value) is not xp:
         value = _host_input(value)
@@ -109,19 +118,25 @@ class _PliableBase(BaseEstimator):
         metadata = copy(self)
         xp = _namespace(X)
         output_dtype = getattr(X, "dtype", None)
+        host_labels = False
         if xp is np:
             sample_weight = _host_input(sample_weight)
             X, y = validate_data(metadata, X, _host_input(y), y_numeric=not logistic, multi_output=False,
                                  dtype=np.float64, accept_sparse=False)
         else:
             X = _array_api_features(X, xp)
-            y = _array_api_input(y, X, xp)
+            if logistic and _namespace(y) is np and not is_cupy_array(y):
+                y = np.asarray(y)
+                host_labels = y.dtype.kind in "USO"
+            if not host_labels:
+                y = _array_api_input(y, X, xp)
             if y.shape != (X.shape[0],):
                 raise ValueError("y must have shape (n_samples,).")
-            if not xp.isdtype(y.dtype, ("real floating", "integral", "bool")):
-                raise ValueError("Array API y must contain real numerical or boolean values.")
-            if xp.isdtype(y.dtype, "real floating") and not bool(xp.all(xp.isfinite(y))):
-                raise ValueError("y must contain only finite values.")
+            if not host_labels:
+                if not xp.isdtype(y.dtype, ("real floating", "integral", "bool")):
+                    raise ValueError("Array API y must contain real numerical or boolean values.")
+                if xp.isdtype(y.dtype, "real floating") and not bool(xp.all(xp.isfinite(y))):
+                    raise ValueError("y must contain only finite values.")
             metadata = None
         n, d = X.shape
         modifiers = np.asarray([] if self.modifier_features is None else self.modifier_features)
@@ -137,9 +152,9 @@ class _PliableBase(BaseEstimator):
                   else _array_api_weights(sample_weight, X, xp))
         classes = None
         if logistic:
-            if xp is np:
+            if xp is np or host_labels:
                 check_classification_targets(y)
-                classes = np.unique(y[weight > 0])
+                classes = np.unique(y[_host_input(weight > 0)])
             else:
                 if xp.isdtype(y.dtype, "real floating") and not bool(xp.all(y == xp.floor(y))):
                     raise ValueError("Continuous targets are not supported for classification.")
@@ -148,7 +163,12 @@ class _PliableBase(BaseEstimator):
                 raise ValueError('Only one class has positive sample weight.')
             if classes.shape[0] != 2:
                 raise ValueError('Only binary classification is supported.')
-            y = (y == classes[1]).astype(float) if xp is np else xp.astype(y == classes[1], X.dtype)
+            if xp is np:
+                y = (y == classes[1]).astype(float)
+            elif host_labels:
+                y = _array_api_input(y == classes[1], X, xp, dtype=X.dtype)
+            else:
+                y = xp.astype(y == classes[1], X.dtype)
         elif xp is not np:
             y = xp.astype(y, X.dtype)
         offset = float(weight @ y) if self.fit_intercept and not logistic else 0.
@@ -171,9 +191,7 @@ class _PliableBase(BaseEstimator):
                                           self.interaction_coef_.ravel()))
             elif (xp is not np and _namespace(old_coef) is xp
                   and old_coef.device == X.device and old_coef.dtype == X.dtype
-                  and (classes is None or (old_classes.shape == classes.shape
-                                           and old_classes.dtype == classes.dtype
-                                           and bool(xp.all(old_classes == classes))))):
+                  and (classes is None or _same_classes(old_classes, classes, xp))):
                 initial = xp.concat((
                     xp.take(old_coef, xp.asarray(predictors, device=X.device)),
                     xp.take(old_coef, xp.asarray(modifiers, device=X.device)),
@@ -397,6 +415,6 @@ class PliableClassifier(ClassifierMixin, _PliableBase):
         """Predict the most probable class."""
         positive = self._linear_score(X, "predict") > 0
         xp = _namespace(positive)
-        if xp is not np:
+        if _namespace(self.classes_) is not np:
             return xp.where(positive, self.classes_[1], self.classes_[0])
-        return self.classes_[positive.astype(np.intp)]
+        return self.classes_[_host_input(positive).astype(np.intp)]
