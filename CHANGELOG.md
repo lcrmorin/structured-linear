@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3
+
+- Preserve the target array device for fitted class labels when `Pliable`
+  handles binary classification with mixed Array API backends. Predictions
+  stay on the feature device.
+
 ## 0.3.2
 
 - Allow automatic estimators to tune shared settings by their usual parameter
