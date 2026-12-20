@@ -44,10 +44,11 @@ def _host_input(value):
     return np.asarray(to_device(value, source.asarray(0).device))
 
 
-def _same_classes(old, new, xp):
-    if old is None or _namespace(old) is not _namespace(new):
+def _same_classes(old, new):
+    xp = _namespace(new)
+    if old is None or _namespace(old) is not xp:
         return False
-    if _namespace(new) is np:
+    if xp is np:
         return np.array_equal(old, new)
     return (old.device == new.device and old.shape == new.shape
             and old.dtype == new.dtype and bool(xp.all(old == new)))
@@ -119,6 +120,7 @@ class _PliableBase(BaseEstimator):
         xp = _namespace(X)
         output_dtype = getattr(X, "dtype", None)
         host_labels = False
+        array_labels = None
         if xp is np:
             sample_weight = _host_input(sample_weight)
             X, y = validate_data(metadata, X, _host_input(y), y_numeric=not logistic, multi_output=False,
@@ -128,6 +130,8 @@ class _PliableBase(BaseEstimator):
             if logistic and _namespace(y) is np and not is_cupy_array(y):
                 y = np.asarray(y)
                 host_labels = y.dtype.kind in "USO"
+            if logistic and _namespace(y) is not np:
+                array_labels = y
             if not host_labels:
                 y = _array_api_input(y, X, xp)
             if y.shape != (X.shape[0],):
@@ -169,6 +173,9 @@ class _PliableBase(BaseEstimator):
                 y = _array_api_input(y == classes[1], X, xp, dtype=X.dtype)
             else:
                 y = xp.astype(y == classes[1], X.dtype)
+                if array_labels is not None:
+                    # Store the labels in the original target namespace.
+                    classes = _array_api_input(classes, array_labels, _namespace(array_labels))
         elif xp is not np:
             y = xp.astype(y, X.dtype)
         offset = float(weight @ y) if self.fit_intercept and not logistic else 0.
@@ -191,7 +198,7 @@ class _PliableBase(BaseEstimator):
                                           self.interaction_coef_.ravel()))
             elif (xp is not np and _namespace(old_coef) is xp
                   and old_coef.device == X.device and old_coef.dtype == X.dtype
-                  and (classes is None or _same_classes(old_classes, classes, xp))):
+                  and (classes is None or _same_classes(old_classes, classes))):
                 initial = xp.concat((
                     xp.take(old_coef, xp.asarray(predictors, device=X.device)),
                     xp.take(old_coef, xp.asarray(modifiers, device=X.device)),
@@ -416,5 +423,6 @@ class PliableClassifier(ClassifierMixin, _PliableBase):
         positive = self._linear_score(X, "predict") > 0
         xp = _namespace(positive)
         if _namespace(self.classes_) is not np:
-            return xp.where(positive, self.classes_[1], self.classes_[0])
+            classes = _array_api_input(self.classes_, positive, xp)
+            return xp.where(positive, classes[1], classes[0])
         return self.classes_[_host_input(positive).astype(np.intp)]

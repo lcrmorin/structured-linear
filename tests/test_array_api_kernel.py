@@ -173,3 +173,34 @@ def test_pliable_string_labels_with_array_api_features():
     np.testing.assert_array_equal(model.predict(device_X), expected.predict(X))
     assert model.predict_proba(device_X).device == device
     assert model.score(device_X, labels) == expected.score(X, labels)
+
+
+def test_pliable_mixed_torch_features_keep_classes_on_target_device():
+    from structured_linear import PliableClassifier
+
+    torch = pytest.importorskip("torch")
+    xp = pytest.importorskip("array_api_strict", minversion="2.6")
+    X = np.arange(16, dtype=float).reshape(8, 2)
+    y = np.array([3, -1, 3, -1, -1, 3, -1, 3])
+    weight = np.array([1., 1., 2., 1., 2., 1., 1., 0.])
+    device = xp.Device("device1")
+    torch_X = torch.from_numpy(X)
+    labels = xp.asarray(y, device=device)
+    weights = xp.asarray(weight, device=device)
+
+    model = PliableClassifier(warm_start=True).fit(torch_X, labels, weights)
+    model.fit(torch_X, labels, weights)
+    expected = PliableClassifier().fit(X, y, weight)
+    assert model.classes_.__array_namespace__() is xp
+    assert model.classes_.device == device
+    np.testing.assert_array_equal(
+        np.asarray(model.classes_.to_device(xp.Device("CPU_DEVICE"))),
+        expected.classes_,
+    )
+    predicted = model.predict(torch_X)
+    assert isinstance(predicted, torch.Tensor)
+    assert predicted.device == torch_X.device
+    np.testing.assert_array_equal(predicted.numpy(), expected.predict(X))
+    np.testing.assert_allclose(
+        model.predict_proba(torch_X).numpy(), expected.predict_proba(X), atol=1e-5,
+    )

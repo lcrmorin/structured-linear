@@ -81,7 +81,8 @@ prediction = model.predict(X)
 Predictions, coefficient arrays, and fitted column-index arrays stay in the
 input namespace and on the input device. With string targets, `classes_`
 and `predict` return NumPy arrays while class probabilities stay on the
-feature device. Scalar diagnostics such as `objective_` are Python values. This support covers
+feature device. With numeric Array API labels, `classes_` stays on the
+target device and predictions stay on the feature device. Scalar diagnostics such as `objective_` are Python values. This support covers
 direct fit and inference calls. Both estimators also work with
 `GridSearchCV` using scikit-learn's default scoring and integer `cv`
 on `array-api-strict` CPU arrays with dispatch enabled.
