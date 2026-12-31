@@ -1,5 +1,9 @@
 # Category grouping before model fitting
 
+If the partition is already known, [use FixedGrouper](reusing-groups.md)
+to apply it without a target. The three supervised methods below learn
+a map using outcomes.
+
 The fitted groupers expose a dictionary from original labels to integer group
 IDs in `category_map_`. Learn the map on training rows and reuse it for the
 downstream model. Keep the
@@ -55,9 +59,52 @@ The response-profile merge costs are related to
 and the [agglomerative information bottleneck](https://proceedings.neurips.cc/paper_files/paper/1999/file/be3e9d3f7d70537357c67bb3f4086846-Paper.pdf).
 
 
+## Conditional effects
+
+`ConditionalEffectGrouper` fits one ridge or binary logistic pilot per
+category. Numeric inputs must be finite. Predictors use a single training
+mean and scale across all categories. Positive `alpha` is the ridge
+strength for regression and gives `C=1/alpha` for logistic regression.
+Binary classification accepts two labels, including strings. As in response
+profiles, the second sorted label is the event. Use `task="auto"`, or
+choose `"classification"` or `"regression"` explicitly.
+
+```python
+from structured_linear import ConditionalEffectGrouper
+
+grouper = ConditionalEffectGrouper(
+    n_groups=3, mode="slopes", category_feature=-1, alpha=1.0,
+    on_single_class="pooled",
+).fit(X_train, y_train)
+print(grouper.category_table())
+print(grouper.grouping_report_["pilots"])
+```
+
+| Mode | Comparison |
+| --- | --- |
+| `"full"` | Mean squared difference between two pilot scores over all training predictor rows |
+| `"slopes"` | Same distance after subtracting each pilot's mean score |
+| `"intercepts"` | Squared difference between scores at `anchor`, zero in original units by default |
+
+For binary outcomes the score is log odds. Given two clusters with training
+counts $n_A,n_B$, the merge cost is the distance between their average
+profiles times $n_A n_B/(n_A+n_B)$. Cluster profiles are weighted by
+category counts. The greedy path keeps the pilot equations fixed and stops
+at `n_groups`. This method can extrapolate when categories occupy different
+predictor ranges. It has no overlap constraint. Use response profiles if
+you need an explicit shared-cell check.
+
+Check `grouping_report_["pilots"]` for the intercept at the anchor, original-unit
+slopes, event count and rank of each centered design. A rank-deficient pilot
+uses the ridge penalty and receives a flag. A one-class category raises by
+default. With `on_single_class="pooled"` its profile comes from a training-wide
+pilot and is marked `pooled_single_class`. The final model still needs its own
+support checks. The [segmentation example](segmentation.md) compares two ways
+to use the same fitted grouping rule.
+
 ## Learn the map inside a pipeline
 
-Both groupers have scikit-learn transformers. They learn `category_map_` from
+All three supervised groupers are scikit-learn transformers. They learn `category_map_` from
 `X` and `y` when the pipeline is fitted, so cross-validation learns a fresh map
 inside each training fold.
 
@@ -188,10 +235,29 @@ The versioned JSON preserves numeric and string labels. To deploy the report
 with the fitted map, pipeline, and input schema, use a
 [deployment bundle](model-export.md#bundle-a-grouping-pipeline).
 
+## Bootstrap stability
+
+On a fitted supervised grouper, call `stability_report(X_train, y_train, n_resamples=100,
+random_state=42)` with the original training data. Add `groups=company_ids`
+to draw whole entities together. When passing pandas inputs, use matching,
+unique, nonmissing row indexes in the same order. Entity IDs may repeat
+in the values of `groups`. Arrays are paired by position. The method checks
+category counts, so the caller must still supply the original training
+measurements and outcomes.
+
+Each draw fits a fresh clone. A pair's `co_membership` entry is the number
+of successful draws grouping the pair together divided by `joint_counts`,
+the number of successful draws containing both labels. A missing pair
+receives `NaN`. Both axes use `categories` order. Inspect `n_failed` and
+the individual entries in `resamples` for errors, adjusted Rand scores and
+selected group counts. These describe resampling at the supplied settings.
+The procedure repeats BIC selection if enabled. It does not repeat external
+hyperparameter searches or estimate held-out error.
+
 ## Direct access to a category map
 
-Call `fit` on either grouper and read `category_map_` to get its training-derived
+Call `fit` on any supervised grouper and read `category_map_` to get its training-derived
 map. Existing code can also import the original functions
-`group_categories` and `group_response_profiles` from
+`group_categories`, `group_response_profiles` and `group_conditional_effects` from
 `structured_linear.groupers`. Pass `return_report=True` to those functions
 to receive the map and report together.

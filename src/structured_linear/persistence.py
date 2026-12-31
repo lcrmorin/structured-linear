@@ -130,6 +130,95 @@ def load_grouping_report(path):
         return _report_from_payload(json.load(stream))
 
 
+_MAPS_FORMAT = "structured-linear-feature-maps"
+
+
+def _check_map_report(mapping, report):
+    if not isinstance(report, Mapping) or not isinstance(
+        report.get("category_counts"), Mapping
+    ):
+        raise TypeError("Expected a grouping report with category counts.")
+    if mapping.keys() != report["category_counts"].keys():
+        raise ValueError("Report categories do not match the saved map.")
+    if "groups" in report:
+        members = report["groups"]
+        ids = report.get("group_ids", range(len(members)))
+        partition = {
+            label: code for code, labels in zip(ids, members, strict=True)
+            for label in labels
+        }
+        if partition != mapping or sum(map(len, members)) != len(mapping):
+            raise ValueError("Report groups do not match the saved map.")
+
+
+def _validate_map_policy(policy):
+    if policy is not None and (
+        not isinstance(policy, str) or policy not in ("error", "shared")
+    ):
+        raise ValueError("handle_unknown must be 'error', 'shared' or None.")
+
+
+def save_maps(maps, path, *, reports=None, handle_unknown=None):
+    """Save predictor maps and optional grouping reports in versioned JSON.
+
+    Pass a mapping from predictor names or indices to individual category
+    maps, such as a fitted Pliable model's slope_maps_. Reports may cover
+    just the varying slopes. Pass handle_unknown="error" or "shared" to
+    record Pliable's prediction policy. The file preserves the order and
+    types of the keys. Use save_model for coefficients and transformations.
+    """
+    _validate_map_policy(handle_unknown)
+    if not isinstance(maps, Mapping) or not maps:
+        raise ValueError("Expected a nonempty mapping of predictors to category maps.")
+    if reports is None:
+        reports = {}
+    if not isinstance(reports, Mapping) or reports.keys() - maps.keys():
+        raise ValueError("Reports must be keyed by predictors present in maps.")
+    entries = []
+    for name, mapping in maps.items():
+        entry = {"feature": _scalar(name), "pairs": _pairs(mapping)}
+        if name in reports:
+            _check_map_report(mapping, reports[name])
+            entry["report"] = _report_payload(reports[name])
+        entries.append(entry)
+    payload = {"format": _MAPS_FORMAT, "version": 1, "entries": entries}
+    if handle_unknown is not None:
+        payload["handle_unknown"] = handle_unknown
+    with _atomic_output(path) as stream:
+        stream.write(_json_bytes(payload))
+
+
+def load_maps(path, *, return_reports=False, return_metadata=False):
+    """Load predictor maps, optionally followed by reports and metadata.
+
+    With return_metadata=True the last item is a dictionary containing
+    feature_order (the map keys in saved order) and handle_unknown (None
+    when unspecified). With both options, return (maps, reports, metadata).
+    """
+    with Path(path).open(encoding="utf-8") as stream:
+        payload = _versioned(json.load(stream), _MAPS_FORMAT)
+    policy = payload.get("handle_unknown")
+    _validate_map_policy(policy)
+    entries = payload.get("entries")
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("Expected a nonempty list of predictor maps.")
+    maps, reports = {}, {}
+    for entry in entries:
+        if not isinstance(entry, dict) or "feature" not in entry:
+            raise ValueError("Expected a predictor map with a feature name or index.")
+        name = _scalar(entry["feature"])
+        if name in maps:
+            raise ValueError(f"Duplicate predictor: {name!r}")
+        maps[name] = _mapping_from_pairs(entry.get("pairs"))
+        if "report" in entry:
+            reports[name] = _report_from_payload(entry["report"])
+            _check_map_report(maps[name], reports[name])
+    if return_metadata:
+        metadata = {"feature_order": list(maps), "handle_unknown": policy}
+        return (maps, reports, metadata) if return_reports else (maps, metadata)
+    return (maps, reports) if return_reports else maps
+
+
 def _check_predictor(model):
     if not callable(getattr(model, "predict", None)):
         raise TypeError("Expected a fitted predictor or pipeline.")

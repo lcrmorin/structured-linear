@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "structured-linear"
-version = "0.3.3"
+version = "0.4.0"
 description = "Structured linear models for regression and binary classification"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -25,8 +25,9 @@ Documentation = "https://lcrmorin.github.io/structured-linear/"
 Issues = "https://github.com/lcrmorin/structured-linear/issues"
 
 [project.optional-dependencies]
+plot = ["matplotlib>=3.7"]
 docs = ["mkdocs-material==9.6.23", "mkdocstrings[python]==1.0.8"]
-test = ["pytest>=8", "array-api-strict>=2.6", "cvxpy>=1.5", "pandas>=2"]
+test = ["pytest>=8", "array-api-strict>=2.6", "cvxpy>=1.5", "pandas>=2", "matplotlib>=3.7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

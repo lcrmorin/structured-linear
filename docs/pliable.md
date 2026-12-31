@@ -1,15 +1,247 @@
 # Pliable lasso
 
-Use pliable lasso when the effect of one predictor changes with another variable. For example, the fitted relationship between BMI and a health outcome might differ with age. You supply the variables that may change those effects; the penalty controls which interactions the model keeps.
+Use `Pliable` when the effect of one predictor depends on another.
+A sector can change the relationship between turnover and insolvency,
+for example. Use `category_feature` for groups such as sectors and
+`modifier_features` for numeric modifiers such as age.
 
 See [how scores become predictions](estimators.md#from-model-score-to-prediction)
 for the shared regression and classification formulas.
 
-## Input format
+## A nominal modifier
 
-`PliableRegressor` and `PliableClassifier` use numeric columns designated by
-`modifier_features` as modifiers. Other input columns are predictors. The
-linear predictor is
+Pass one column index or DataFrame column name with `category_feature`.
+Other columns are numeric. Use [splines](#group-a-whole-spline) for
+nonlinear effects and missing values. The model learns the label encoding
+inside `fit`. With `grouper=...` it also learns a training-only map
+from categories $c$ to slope groups $g(c)$. By default each observed
+category has its own modifier. A grouper alone supplies its `category_feature`.
+Use `modifier_features` separately for numeric modifiers.
+
+$$
+\eta(x,c) = b + a_{h(c)} + \sum_j x_j(\beta_j+\theta_{j,g(c)}).
+$$
+
+| `intercepts` | Baseline |
+| --- | --- |
+| `"group"` (default) | One offset per learned slope group |
+| `"category"` | One offset per original category, even after slope grouping |
+| `"shared"` | Only the common intercept $b$ |
+
+The solver uses all group indicators symmetrically, gathering the active
+group by index without building a dense one-hot matrix. A single group has
+no interaction term. The default `intercept_penalty=0` leaves offsets
+unpenalized. Positive values add $\frac{\lambda}{2}\sum_h a_h^2$ to the
+mean-loss objective. The common intercept remains free. If a level has
+only one class, merge that level, choose shared intercepts, or use positive
+shrinkage. A conditional grouper may also need `on_single_class="pooled"`.
+
+```python
+from structured_linear import ConditionalEffectGrouper, Pliable
+
+model = Pliable(
+    category_feature=-1,
+    grouper=ConditionalEffectGrouper(n_groups=3, mode="slopes"),
+    intercepts="category", intercept_penalty=0.001,
+    handle_unknown="shared", alpha=0.01,
+).fit(X_train, y_train)
+print(model.category_map_)
+print(model.effect_table())
+print(model.convergence_report_)
+```
+
+The effective intercepts and total slopes in `effect_table()` describe
+the fitted equations. The decomposition into common and varying terms
+can be nonunique, especially at zero penalty. `handle_unknown="error"`
+is the default. `"shared"` uses $b+x^\top\beta$ for an unseen label without
+refitting. `performance_table(X, y)` evaluates supplied rows by slope group.
+`predict_contributions` places the offset in the category column and
+assigns interactions to the numeric predictors.
+
+Categorical Pliable uses CPU arrays and always includes the common intercept.
+It accepts `alpha`, `l1_ratio`, `max_iter` and `tol`. Warm starts and Array API
+devices apply to numeric modifiers. Weights affect the final Pliable fit.
+The optional grouper uses each positive-weight row once, without scaling its
+merge cost by weight. See [the worked comparison](segmentation.md).
+
+## Variable-specific grouping
+
+Use `category_feature` and `slope_groups` to let predictor $j$ have its
+own category map $g_j$. The model fits all coefficients jointly.
+
+$$
+\eta(x,c) = b + a_{h(c)} + \sum_j x_j(\beta_j+\theta_{j,g_j(c)}).
+$$
+
+For a DataFrame with category column `"sector"`, the following choices
+give different sharing patterns.
+
+| `slope_groups` | Turnover and liquidity |
+| --- | --- |
+| `{"turnover": 3, "liquidity": 2}` | Three groups for turnover and two for liquidity |
+| `{"turnover": 2, "liquidity": 2}` | Two groups each, with independently learned memberships |
+| `{("turnover", "liquidity"): 2}` | One two-group partition for both slopes |
+| `{"turnover": 2}` | Two turnover slopes and a common liquidity slope |
+
+Use column names or indices in the **full input**, including the category
+column when counting positions. Each numeric predictor may appear in only
+one key. A count of one or an omitted predictor gives a common slope
+without an interaction. Choose either `grouper` or `slope_groups`.
+
+During each fit, the model estimates a ridge or logistic pilot per category
+using all numeric predictors and a pilot penalty of one. For each requested
+block it compares just that block’s contributions, centered over the
+training predictors. Ward merging weights categories by training count.
+For binary outcomes, a category with one observed class borrows the pooled
+pilot. In this case, set a positive `intercept_penalty` to retain
+category offsets or use `intercepts="shared"` for a single baseline.
+
+With variable-specific maps, `intercepts="group"` and
+`intercepts="category"` both retain the original category offsets.
+`category_map_` holds the original category codes and `performance_table`
+reports by category. Read `slope_maps_` by predictor name or original
+column index for the fitted zero-based memberships. A common slope maps
+every category to zero. Group IDs are local to each map. Inspect
+`slope_reports_` for diagnostics on varying slopes. The `slope_groups`
+and `slopes` lists in each `effect_table()` row follow numeric input order.
+
+[Try the example with two crossing partitions](segmentation.md#different-groups-for-different-slopes).
+
+## Group a whole spline
+
+For regression or binary classification, `Spline` fits a nonlinear effect
+for one numeric predictor. Give that predictor a single group count to
+share its whole curve. You can keep a separate intercept for each category.
+
+The example below fits two size curves and one common margin curve.
+It uses NumPy and Matplotlib. See [installation](getting-started.md#plotting-and-dataframes)
+for the optional plotting dependency.
+
+```python
+import matplotlib.pyplot as plt
+import numpy as np
+from structured_linear import Pliable, Spline
+
+rng = np.random.default_rng(42)
+sector = np.repeat(["A", "B", "C", "D"], 80)
+size, margin = rng.normal(size=(2, len(sector)))
+X = np.empty((len(sector), 3), dtype=object)
+X[:, 0], X[:, 1], X[:, 2] = size, margin, sector
+y = np.where(sector < "C", 1.0, -1.0) * np.tanh(size)
+y += 0.4 * margin**2 + rng.normal(0, 0.1, len(sector))
+
+model = Pliable(
+    category_feature=2,
+    splines={0: Spline(), 1: Spline()},
+    slope_groups={0: 2},
+    intercepts="category",
+    alpha=0.005,
+).fit(X, y)
+
+print(model.formula("A"))
+for curve in model.effect_curve(0, values=[-1, 0, 1]):
+    print(curve["categories"], curve["effect"].round(3))
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3), layout="constrained")
+labels = {r["group"]: ", ".join(r["categories"]) for r in model.effect_curve(0)}
+model.plot_effect(0, ax=axes[0], group_labels=labels).set(xlabel="Size")
+model.plot_effect(1, ax=axes[1]).set(xlabel="Margin")
+plt.show()
+```
+
+![Two fitted size curves and a single shared margin curve on synthetic data](pliable-spline-example.png)
+
+In this simulated example, A and B share the rising size curve and C
+and D share the falling one. The margin curve is common to all four.
+Each curve is zero at its training median.
+[See how sectors share curves in French company accounts](sector-splines.md).
+
+### From raw measurements to an equation
+
+For each spline variable $j$, let $u_j(x)$ transform the observed input
+and clip it to its training 1st and 99th percentiles. The default transform
+is the identity. With `Spline(asinh_scale=s)` it is
+$\operatorname{asinh}(x/s)$. Let $r_j$ be the median of the clipped
+training values and $B_{jk}$ a cubic basis function. Define
+
+$$
+z_{jk}(x)=
+\frac{B_{jk}(u_j(x))-B_{jk}(r_j)}
+{\max\{0.05,\ \operatorname{sd}_{\mathrm{train}}(B_{jk})\}} .
+$$
+
+Five training quantile knots give six basis columns when all knots
+are distinct. Repeated knots collapse. At least two distinct knots
+must remain. Missing values use the median, so their centered basis
+columns are zero. A separate indicator $m_j$ captures missingness.
+With original category intercepts $b_c$ and all inputs represented
+as splines, the equation is
+
+$$
+\eta(x,c)=b_c+\sum_j \left[
+\delta_j m_j+\sum_k z_{jk}(x_j)
+\left(\beta_{jk}+\theta_{jk,g_j(c)}\right)\right].
+$$
+
+For regression $\eta$ is the prediction. For classification it is the
+log odds of `classes_[1]`. All basis columns of predictor $j$ use the same
+map $g_j$. The penalty can shrink individual coefficients to zero.
+The missingness coefficient $\delta_j$ is common to all categories.
+Inputs outside `splines` stay linear and must be finite.
+
+| Option | What the model learns |
+| --- | --- |
+| `slope_groups={}` | One common curve for each variable |
+| `slope_groups={0: 2, 1: 2}` | Two groups per variable with separate maps |
+| `slope_groups={(0, 1): 2}` | One partition used by both variables |
+| `slope_groups=None` | One curve per category, or per group if a grouper is supplied |
+
+Use original column names or indices throughout. Each fit clones the
+spline specifications. Knots and grouping use positive-weight training
+rows once each. The final fit uses their weights. With an explicit
+grouper, it receives the expanded predictors. Inside cross-validation
+pass the raw features to the estimator to keep these steps fold-local.
+
+### Inspect a fitted equation
+
+- `model.formula(category, precision=6)` returns the effective coefficients
+  as a string. `B(name)` denotes the vector of centered, scaled columns
+  defined above. `missing(name)` is one for a missing measurement.
+- `model.splines_[feature]` exposes the trained `knots_` on the transformed
+  scale and `reference_`, `lower_` and `upper_` in the input units.
+- `model.effect_table()` pairs expanded `terms` with `slopes` and, for
+  variable-specific maps, `slope_groups`. A missing indicator follows each
+  spline block. `predict_contributions(X)` adds those terms back together
+  for each original predictor, including its indicator.
+- `model.effect_curve(feature, values=None)` returns records with
+  `group`, `categories`, `values` and `effect`. Curves show the change
+  in prediction or log odds from the observed training median. For a
+  linear term, supply a grid and use zero as the reference.
+- `model.plot_effect(feature, values=None, ax=None, group_labels=None, show_support=False)`
+  draws one line per group and returns the axes. Use the same grid in
+  original units to compare fits. Set `group_labels` to a dictionary of
+  group IDs and display names. This changes only the legend. Groups
+  absent from the dictionary keep their default labels. Set
+  `show_support=True` to show the observed range and nonmissing count
+  of each group.
+
+Use [group diagnostics](group-diagnostics.md) for missingness, event counts,
+performance and bootstrap stability by predictor. The [worked comparison](sector-workflow.md)
+shows how to inspect multiple fits on the same companies. Use
+[`save_maps`](reusing-groups.md) to keep all predictor maps together.
+
+Use [Python persistence](model-export.md) for a spline model. The current
+scoring dictionary and SQL format cannot encode its basis transformations.
+
+## Numeric modifier input
+
+For repeated numeric fits, `warm_start=True` can reuse the previous
+solution when the task, classes, column layout and array backend remain
+compatible. This also applies with automatic task detection. Independent
+`fit_path` candidates start from fresh clones.
+
+Use `Pliable(modifier_features=[...])` to choose numeric modifiers.
+The remaining columns are predictors. The model score is
 
 $$
 \eta(x,z) = b + z^\top\gamma + \sum_j x_j(\beta_j + z^\top\theta_j).
@@ -38,10 +270,18 @@ reference if that baseline matters to the interpretation.
 
 ## Fitted outputs
 
-Use `coef_` for input-column main effects and `interaction_coef_` for modifier
+For numeric modifiers, use `coef_` for input-column main effects and `interaction_coef_` for modifier
 interactions. Its rows follow `predictor_indices_` and columns follow
 `modifier_indices_`. Both estimators support sample weights and warm starts.
 See the [worked example](real-data-example.md) for conditional slopes and paths.
+
+### Convergence diagnostics
+
+Both input formats expose `convergence_report_` with iteration count,
+iteration limit, objective, achieved relative stationarity residual,
+tolerance and stop reason. A `max_iter` stop issues `ConvergenceWarning`.
+Check scaling, one-class groups and the achieved residual before comparing
+coefficients. The residual measures optimization accuracy, not model quality.
 
 ## Prediction behavior
 
@@ -62,7 +302,7 @@ print(reg.interaction_coef_, clf.predict_proba(X))
 
 ## Experimental Array API inputs
 
-Both estimators accept dense arrays exposing `__array_namespace__` with
+For numeric modifiers, `Pliable` accepts dense arrays exposing `__array_namespace__` with
 `float32` or `float64` features. The end-to-end path is tested with
 `array-api-strict` on CPU. For classification, supply numeric or boolean
 labels on the array backend, or string labels in a NumPy array. Use the same
@@ -70,11 +310,11 @@ feature namespace, dtype, and device at fit and prediction time.
 
 ```python
 import array_api_strict as xp
-from structured_linear import PliableRegressor
+from structured_linear import Pliable
 
 X = xp.asarray([[0., 0.], [1., 0.], [2., 0.], [0., 1.], [1., 1.], [2., 1.]])
 y = xp.asarray([0., 1., 2., 0., 2., 4.])
-model = PliableRegressor(modifier_features=[1], alpha=0.02).fit(X, y)
+model = Pliable(task="regression", modifier_features=[1], alpha=0.02).fit(X, y)
 prediction = model.predict(X)
 ```
 
@@ -96,60 +336,16 @@ from sklearn.model_selection import GridSearchCV
 
 with config_context(array_api_dispatch=True):
     search = GridSearchCV(
-        PliableRegressor(modifier_features=[1]),
+        Pliable(task="regression", modifier_features=[1]),
         {"alpha": [0.02, 0.2]},
         cv=3,
     ).fit(X, y)
     prediction = search.predict(X)
 ```
 
-Both pliable estimators advertise `array_api_support=True`. The tests
-cover CPU grid search and scikit-learn's upstream checks. See the device
-sections below for hardware validation commands.
-
-## Try PyTorch MPS
-
-Use float32 features and regression targets on an MPS device. Classification
-labels can be integers. Run the test with CPU fallback disabled so unsupported
-operators surface explicitly.
-
-```bash
-python -m pip install -e '.[test]' torch
-SCIPY_ARRAY_API=1 PYTORCH_ENABLE_MPS_FALLBACK=0 python -m pytest -v tests/test_pliable_torch.py -k mps
-SCIPY_ARRAY_API=1 PYTORCH_ENABLE_MPS_FALLBACK=1 python -m pytest -v tests/test_array_api_kernel.py -k "upstream_array_api and mps"
-```
-
-The package tests compare direct predictions and grid-search results for both
-estimators against NumPy. The upstream checks run separately with PyTorch
-fallback enabled, as required by scikit-learn's MPS harness. MPS cases skip if PyTorch
-reports that the backend is unavailable.
-
-For GitHub Actions, use the **Tests** workflow's manual `mps` backend on a
-dedicated Apple Silicon runner labeled `structured-linear-mps`. The
-workflow checks that PyTorch can allocate a Metal tensor before running
-pytest. A standard GitHub-hosted arm64 Mac failed that device check.
-
-## Try PyTorch CUDA
-
-Install a CUDA-enabled PyTorch build for your NVIDIA environment. The parity
-checks cover weighted fits, warm starts, and inference in float32 and float64.
-
-```bash
-SCIPY_ARRAY_API=1 python -m pytest -v tests/test_pliable_torch.py tests/test_array_api_kernel.py -k cuda
-python benchmarks/benchmark_pliable_cuda.py --dtype float32
-python benchmarks/benchmark_pliable_cuda.py --dtype float64
-```
-
-The benchmark synchronizes the device for fit and inference timings and reports
-initial input transfer and peak additional PyTorch-allocated device memory
-separately. It compares predictions and objectives against PyTorch CPU. CUDA
-checks require a machine reporting `torch.cuda.is_available()`.
-
-In GitHub Actions, manually run the **Tests** workflow with backend
-`cuda` and the branch you want to validate. Configure a dedicated Linux
-runner with label `structured-linear-cuda` and a Python environment
-containing CUDA-enabled PyTorch first. Ordinary pushes and pull
-requests run the CPU jobs.
+For PyTorch inputs, numeric `Pliable` supports float32 and float64 on
+CUDA and float32 on Apple Silicon MPS. See the [device support table](estimators.md#pytorch-hardware-verification)
+for details.
 
 Reference [Tibshirani and Friedman, *A Pliable Lasso*](https://arxiv.org/abs/1712.00484) (DOI: `10.1080/10618600.2019.1648271`).
 

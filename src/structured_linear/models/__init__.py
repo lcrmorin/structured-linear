@@ -16,11 +16,16 @@ from ._factories import (
     pliable,
 )
 
+from ._grouped import GroupedModel
+from ._spline import Spline
+
 __all__ = [
+    "GroupedModel",
     "CategoryFusion",
     "DataSharedLasso",
     "FusedScorecard",
     "Pliable",
+    "Spline",
     "category_fusion",
     "data_shared_lasso",
     "fused_scorecard",

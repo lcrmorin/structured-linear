@@ -4,12 +4,15 @@ Fresh implementation from the objective, without code from earlier packages.
 The penalty groups are nested: scalar theta entries, each theta row, then
 (beta_j, theta_j). Their proximal maps compose in that order.
 """
+import warnings
+from functools import partial
 from dataclasses import dataclass
 from math import sqrt
 
 import numpy as np
 from array_api_compat import array_namespace, is_cupy_array, is_torch_array
 from scipy.special import expit
+from sklearn.exceptions import ConvergenceWarning
 
 
 @dataclass
@@ -19,6 +22,26 @@ class SolverResult:
     objective: float
     optimality: float
     converged: bool
+
+
+def record_convergence(model, result):
+    """Expose the achieved stationarity and its target together for diagnostics."""
+    model.n_iter_ = result.n_iter
+    model.objective_ = result.objective
+    model.optimality_ = result.optimality
+    model.converged_ = result.converged
+    model.convergence_report_ = dict(
+        converged=result.converged, n_iter=result.n_iter, max_iter=int(model.max_iter),
+        objective=result.objective, optimality=result.optimality, tol=float(model.tol),
+        stop_reason="tolerance" if result.converged else "max_iter",
+    )
+    if not result.converged:
+        warnings.warn(
+            f"{type(model).__name__} did not converge after {result.n_iter} iterations "
+            f"(optimality={result.optimality:.3g}, tol={model.tol:.3g}). "
+            "Check scaling and sparse categories, then increase max_iter if needed.",
+            ConvergenceWarning, stacklevel=3,
+        )
 
 
 def _namespace(X):
@@ -169,20 +192,26 @@ def _portable_penalty(v, p, k, alpha, l1_ratio, xp):
     return float(alpha * ((1 - l1_ratio) * groups + l1_ratio * entries))
 
 
-def penalty(v, p, k, alpha, l1_ratio):
+def penalty(v, p, k, alpha, l1_ratio, *, n_main=None, intercept_penalty=0.):
     beta = v[:p]
-    theta = v[p + k:p + k + p * k].reshape(p, k)
+    start = p + (k if n_main is None else n_main)
+    gamma = v[p:start]
+    theta = v[start:start + p * k].reshape(p, k)
     theta_norm = np.linalg.norm(theta, axis=1)
     return float(alpha * ((1 - l1_ratio) *
                           (np.hypot(beta, theta_norm).sum() + theta_norm.sum())
-                          + l1_ratio * np.abs(theta).sum()))
+                          + l1_ratio * np.abs(theta).sum())
+                 + (intercept_penalty / 2 * (gamma @ gamma) if intercept_penalty else 0.))
 
 
-def proximal(v, p, k, step, alpha, l1_ratio):
-    """Exact proximal operator for the nested pliable penalty; gamma is free."""
+def proximal(v, p, k, step, alpha, l1_ratio, *, n_main=None, intercept_penalty=0.):
+    """Nested Pliable shrinkage and optional independent ridge on level offsets."""
     result = v.copy()
     beta = result[:p]
-    theta = result[p + k:p + k + p * k].reshape(p, k)
+    start = p + (k if n_main is None else n_main)
+    if intercept_penalty:
+        result[p:start] /= 1 + step * intercept_penalty
+    theta = result[start:start + p * k].reshape(p, k)
     lam = step * alpha
     theta[:] = np.sign(theta) * np.maximum(np.abs(theta) - lam * l1_ratio, 0)
     group = lam * (1 - l1_ratio)
@@ -209,7 +238,11 @@ def solve(design, target, alpha, l1_ratio, max_iter, tol, initial=None):
     xp = design.xp
     if xp is np:
         zero = np.zeros(design.size)
-        prox_operator = proximal
+        # A categorical model can have a different intercept and slope map.
+        inner = getattr(design, "design", design)
+        options = dict(n_main=getattr(inner, "n_main", None),
+                       intercept_penalty=getattr(inner, "intercept_penalty", 0.))
+        prox_operator = partial(proximal, **options)
     else:
         zero = xp.zeros(design.size, device=design.device, dtype=target.dtype)
 
@@ -256,7 +289,7 @@ def solve(design, target, alpha, l1_ratio, max_iter, tol, initial=None):
             extrapolated = candidate + (momentum - 1) / next_momentum * (candidate - current)
         current = candidate
         momentum = next_momentum
-    regularization = (penalty(current, design.p, design.k, alpha, l1_ratio) if xp is np
+    regularization = (penalty(current, design.p, design.k, alpha, l1_ratio, **options) if xp is np
                       else _portable_penalty(current, design.p, design.k, alpha, l1_ratio, xp))
     objective = trial + regularization
     return SolverResult(current, iteration, objective, optimality, converged)

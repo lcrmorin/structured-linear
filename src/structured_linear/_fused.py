@@ -8,6 +8,7 @@ from ._array_lasso import ArrayLassoDesign, _fit_inputs
 from ._pliable import _array_api_features, _host_input
 from ._solver import _namespace, _sigmoid
 from ._sparse_logistic import _logistic_lasso
+from ._model_tools import _PenaltyTools, _fit_lasso, _report
 
 
 from ._validation import (
@@ -20,7 +21,7 @@ from ._validation import (
 )
 
 
-class _FusedScorecard(BaseEstimator):
+class _FusedScorecard(_PenaltyTools, BaseEstimator):
     """Additive scorecard with an L1 penalty on adjacent differences.
 
     alpha multiplies the sum of absolute adjacent score differences across
@@ -83,8 +84,12 @@ class _FusedScorecard(BaseEstimator):
         initial = None
         self.intercept_path_ = []
         self.bin_score_path_ = []
+        self.convergence_path_ = []
         for alpha in self.alphas_:
-            intercept, differences, initial, iterations = self._solve(design, y, weight, alpha, initial)
+            intercept, differences, initial, iterations, converged = self._solve(
+                design, y, weight, alpha, initial
+            )
+            self.convergence_path_.append(_report(self, iterations, converged))
             scores = tuple(
                 np.r_[0.0, np.cumsum(block)]
                 for block in np.split(differences, offsets[:-1])
@@ -93,6 +98,8 @@ class _FusedScorecard(BaseEstimator):
             self.bin_score_path_.append(scores)
             if alpha == self.alpha:
                 self.n_iter_ = iterations
+                self.converged_ = converged
+                self.convergence_report_ = self.convergence_path_[-1].copy()
                 self.intercept_ = intercept
                 self.bin_scores_ = scores
         self.intercept_path_ = np.asarray(self.intercept_path_)
@@ -157,7 +164,7 @@ class _FusedScorecard(BaseEstimator):
         self.alphas_ = xp.asarray(sorted(set([self.alpha, *alphas]), reverse=True),
                                   dtype=X.dtype, device=X.device)
         design = ArrayLassoDesign(weight, int(offsets[-1]), forward, adjoint, logistic)
-        path_intercepts, self.bin_score_path_ = [], []
+        path_intercepts, self.bin_score_path_, self.convergence_path_ = [], [], []
         params = None
         for alpha in sorted(set([self.alpha, *alphas]), reverse=True):
             result = design.fit(y, alpha, self.max_iter, self.tol, params)
@@ -165,8 +172,11 @@ class _FusedScorecard(BaseEstimator):
             scores = bin_scores(params[:-1])
             path_intercepts.append(params[-1])
             self.bin_score_path_.append(scores)
+            self.convergence_path_.append(_report(self, result.n_iter, result.converged))
             if alpha == self.alpha:
                 self.n_iter_ = result.n_iter
+                self.converged_ = result.converged
+                self.convergence_report_ = self.convergence_path_[-1].copy()
                 self.intercept_, self.bin_scores_ = params[-1], scores
         self.intercept_path_ = xp.stack(path_intercepts)
         return self
@@ -324,11 +334,11 @@ class FusedScorecardRegressor(RegressorMixin, _FusedScorecard):
 
     def _solve(self, design, y, weight, alpha, model):
         if design.shape[1] == 0:
-            return float(weight @ y), np.empty(0), None, 0
+            return float(weight @ y), np.empty(0), None, 0, True
         if model is None:
             model = Lasso(warm_start=True, max_iter=self.max_iter, tol=self.tol)
-        model.set_params(alpha=alpha).fit(design, y, sample_weight=weight)
-        return float(model.intercept_), model.coef_, model, int(model.n_iter_)
+        converged = _fit_lasso(model.set_params(alpha=alpha), design, y, weight)
+        return float(model.intercept_), model.coef_, model, int(model.n_iter_), converged
 
     def predict(self, X):
         return self._linear_prediction(X)

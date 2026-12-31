@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | Fitted Python model or pipeline | Reproduce predictions with the original preprocessing and fitted methods in a compatible Python environment | `save_model`, `load_model` |
 | Category map JSON | Reuse original category labels and group IDs in another workflow | `save_mapping`, `load_mapping` |
+| [Predictor maps JSON](reusing-groups.md) | Preserve feature order, group IDs and optional reports and unknown-category policy | `save_maps`, `load_maps` |
 | Deployment ZIP | Ship a fitted grouping pipeline, input schema, dependency versions, map, and report together | `save_bundle`, `load_bundle` |
 | Grouping report JSON | Inspect the chosen groups, costs, and overlap constraints without loading the model | `save_grouping_report`, `load_grouping_report` |
 | Scoring dictionary or SQL | Inspect fitted coefficients or score already-transformed rows outside Python | `to_dict`, `to_sql` |
@@ -12,6 +13,11 @@ See the [Python persistence examples](getting-started.md#save-and-reload-a-fitte
 A saved pipeline that includes a grouper retains its fitted map and report.
 A standalone map contains the labels and IDs. Keep the feature order and
 preprocessing with any deployment that uses scoring equations.
+
+For a `Pliable` model with fitted [spline effects](pliable.md#group-a-whole-spline),
+use `save_model` and `load_model` to preserve the knots, centering, scaling
+and maps. `to_dict` rejects these fits because the version-1 dictionary and
+SQL exporter assume the supplied predictors are already transformed.
 
 ## Bundle a grouping pipeline
 
@@ -45,9 +51,19 @@ those versions by default. Use `strict_versions=False` only after verifying
 prediction parity in the target environment. Only load trusted bundles.
 The JSON map and report can be inspected independently of the Python model.
 
+## Models with built-in grouping
+
+Use `save_model` and `load_model` for `GroupedModel` and categorical `Pliable`.
+Their fitted groupers are already part of the estimator. A generic
+`GroupedModel` can wrap arbitrary predictors and has no SQL compiler.
+With linear inputs only, categorical Pliable exports one equation per
+original category. For a spline fit, preserve the complete Python model. Unknown
+non-null labels use the common equation with `handle_unknown="shared"`
+and return SQL `NULL` under the default error policy.
+
 ## Export scoring equations
 
-Export any fitted Structured Linear estimator with
+Export the four structured penalty families without fitted spline bases using
 `structured_linear.export.to_dict`. The result is a JSON-compatible
 description of its scoring equation. It contains the fitted input order,
 class labels, a schema version, and an equation made of an intercept,
@@ -65,6 +81,11 @@ payload = json.dumps(spec, allow_nan=False)
 expression = to_sql(json.loads(payload), columns=["risk_bin"])
 print(expression)
 ```
+
+For supported numeric Array API fits, `to_dict` copies fitted values to
+the host. Keep SQL segment column types consistent with the training
+labels. `to_sql` rejects a mix of text and numeric segment labels because
+a database may treat `1` and `"1"` as the same value.
 
 The SQL compiler takes the dictionary, so it can run without the original
 fitted object. Pass SQL column names in fitted input order. If the fitted

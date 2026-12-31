@@ -1,13 +1,11 @@
 """A scikit-learn regressor for the published pliable-lasso objective."""
 from copy import copy
 from numbers import Integral, Real
-import warnings
 
 import numpy as np
 from array_api_compat import is_cupy_array, is_torch_array, to_device
 from scipy.special import expit
 from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
-from sklearn.exceptions import ConvergenceWarning
 from sklearn.utils.multiclass import check_classification_targets
 from sklearn.utils.validation import check_is_fitted, check_scalar, validate_data
 
@@ -17,9 +15,11 @@ from ._solver import (
     _interaction_product,
     _namespace,
     _sigmoid,
+    record_convergence,
     solve,
 )
 from ._validation import _normalized_weights
+from ._model_tools import _PenaltyTools
 
 
 def _array_api_features(X, xp):
@@ -83,7 +83,7 @@ def _array_api_weights(sample_weight, X, xp):
     return weight / xp.sum(weight)
 
 
-class _PliableBase(BaseEstimator):
+class _PliableBase(_PenaltyTools, BaseEstimator):
     def __init__(self, *, alpha=1.0, l1_ratio=0.5, modifier_features=None,
                  fit_intercept=True, max_iter=10000, tol=1e-6, warm_start=False):
         self.alpha = alpha
@@ -157,12 +157,14 @@ class _PliableBase(BaseEstimator):
         classes = None
         if logistic:
             if xp is np or host_labels:
-                check_classification_targets(y)
-                classes = np.unique(y[_host_input(weight > 0)])
+                active = y[_host_input(weight > 0)]
+                check_classification_targets(active)
+                classes = np.unique(active)
             else:
-                if xp.isdtype(y.dtype, "real floating") and not bool(xp.all(y == xp.floor(y))):
+                active = y[weight > 0]
+                if xp.isdtype(y.dtype, "real floating") and not bool(xp.all(active == xp.floor(active))):
                     raise ValueError("Continuous targets are not supported for classification.")
-                classes = xp.unique_values(y[weight > 0])
+                classes = xp.unique_values(active)
             if classes.shape[0] == 1:
                 raise ValueError('Only one class has positive sample weight.')
             if classes.shape[0] != 2:
@@ -247,14 +249,7 @@ class _PliableBase(BaseEstimator):
         self.predictor_indices_ = predictors if xp is np else xp.asarray(predictors, device=X.device)
         self.modifier_indices_ = modifiers if xp is np else xp.asarray(modifiers, device=X.device)
         self._modifier_layout = tuple(modifiers)
-        self.n_iter_ = result.n_iter
-        self.objective_ = result.objective
-        self.optimality_ = result.optimality
-        self.converged_ = result.converged
-        if not result.converged:
-            warnings.warn(f'{type(self).__name__} did not converge. Increase max_iter, scale '
-                          'the inputs, or relax tol. Inspect optimality_.',
-                          ConvergenceWarning, stacklevel=3)
+        record_convergence(self, result)
         return self
 
     def _prediction_input(self, X, method):

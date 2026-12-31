@@ -2,18 +2,22 @@
 
 Start here to check what each estimator expects before building a pipeline. The family pages explain the penalties and fitted effects in more detail.
 
-Each family has a regressor and a binary classifier. Regressors predict in target
+[GroupedModel](segmentation.md) fits an independent estimator per group.
+It takes its task and scoring methods from the supplied estimator.
+The table below compares the four structured penalties.
+
+Each penalty family has a regressor and a binary classifier. Regressors predict in target
 units. Classifiers expose `decision_function` for log odds and `predict_proba`
 with columns ordered by `classes_`. All estimators support scikit-learn's
 `get_params`, `set_params`, and cloning.
 
 | Capability | Pliable lasso | Fused scorecards | Data-shared lasso | Category fusion |
 | --- | --- | --- | --- | --- |
-| Model-specific input | Numeric modifier columns | Ordered numeric bin codes | Segment label column | One nominal segment column |
+| Model-specific input | Numeric modifiers or one nominal feature | Ordered numeric bin codes | Segment label column | One nominal segment column |
 | Penalty strength | `alpha >= 0` | `alpha > 0` | `alpha > 0` | `alpha > 0` |
 | Sample weights | Both estimators | Both estimators | Both estimators | Both estimators |
 | Intercept | On by default, configurable | Always fitted | Always fitted | Always fitted and fused in full or intercepts mode |
-| Reuse a solution | Optional warm start across fits | Warm starts within a requested penalty path | No | No |
+| Reuse a solution | Optional warm start for numeric modifiers | Warm starts within a requested penalty path | No | No |
 | Main fitted effects | `coef_`, `interaction_coef_` | `bin_scores_`, `score_table()` | `shared_coef_`, `segment_deviations_`, `segment_coef_` | `coef_`, `intercept_`, `cluster_labels_` |
 
 ## Choose a model and task
@@ -26,6 +30,8 @@ family's existing constructor parameters.
   scikit-learn as binary selects classification. Continuous numeric targets,
   numeric targets with more than two distinct values, and constant numeric
   targets select regression. Multiclass string targets raise an error.
+  When sample weights are supplied, only positive-weight rows determine
+  the automatic task and the fitted classes.
 - Choose `task="classification"` for stratified cross-validation,
   classifier-aware scoring, or other tools that need to identify the task
   before fitting. Choose `task="regression"` for a numeric response with
@@ -62,10 +68,9 @@ $\eta>0$ and `classes_[0]` otherwise (including ties).
 
 ### What the models minimize
 
-The fitted parameters minimize $\sum_i w_i\,\ell(y_i,\eta_i)+\alpha P$.
+For the four penalty families, the fitted parameters minimize $\sum_i w_i\,\ell(y_i,\eta_i)+\alpha P$.
 Here $P$ is the family-specific penalty, and $w_i$ is the supplied sample
-weight divided by the sum of the weights (or $1/n$ by default). The loss
-for one row is:
+weight divided by the sum of the weights (or $1/n$ by default). For categorical Pliable add the optional ridge penalty on level offsets. The following losses apply per observation.
 
 $$
 \begin{aligned}
@@ -79,7 +84,7 @@ In the classification formula, $y=1$ means `classes_[1]` and $y=0$ means
 
 ## Preprocessing and regularization
 
-- **Pliable lasso.** Scale continuous predictors and modifiers upstream when their units differ. Encode categorical modifiers numerically. Scaling changes the penalty applied to interaction effects.
+- **Pliable lasso.** Scale continuous predictors and modifiers upstream when their units differ. Pass a single raw categorical modifier with `category_feature`, or supply numeric modifier columns via `modifier_features`. Scaling changes the penalty applied to interaction effects.
 - **Fused scorecards.** Bin continuous inputs upstream, then pass the ordered codes directly. Column scaling is unnecessary. Declare `bin_order` when numeric sort order differs from the intended order or when the binner can emit codes absent from the fit.
 - **Data-shared lasso.** Scale continuous predictors upstream and pass the segment column through unchanged. The segment label selects a coefficient vector. Keep its column at the position specified by `segment_feature`.
 - **[Category fusion](category-fusion.md).** Scale numeric predictors upstream and pass the nominal segment column through unchanged. Set `fusion_mode` to share full equations, slopes, or intercepts. Center predictors at the same reference across categories when comparing intercepts.
@@ -107,6 +112,12 @@ See the [API reference](api.md) for family-specific controls, and the
 [category-fusion example](category-fusion.md#fit-a-regularization-path)
 for an example of changing `alpha` and counting equations.
 
+All four penalty families expose `fit_path` on the automatic and explicit
+interfaces. Inspect every candidate with [`path_table`](model-tools.md),
+including its validation loss and convergence status. For a fitted
+`FusedScorecard`, call `score_table()` directly to inspect bin effects.
+Validation scores use one contribution per row even for weighted fits.
+
 ## Check the fit and prediction inputs
 
 | Model | Check before fitting | Check before predicting |
@@ -122,7 +133,7 @@ prediction and inspect group membership separately when recovery is the goal.
 
 ## Sample weights
 
-All estimators accept a finite, nonnegative scalar or one weight per
+The four penalty families accept a finite, nonnegative scalar or one weight per
 training row via `fit(X, y, sample_weight=weights)`. At least one row must
 have positive weight. The loss is averaged by total weight, so multiplying
 every weight by the same positive constant leaves the objective unchanged.
@@ -136,7 +147,8 @@ positive total weight.
 For example, with metadata routing disabled, pass weights to the named
 model step as `pipeline.fit(X, y, model__sample_weight=weights)`.
 This weights the estimator's loss. The category groupers learn from unweighted
-training rows.
+training rows. Categorical Pliable drops zero-weight rows before learning
+the map. `GroupedModel.fit` does not accept `sample_weight`.
 
 ## Explain individual predictions
 
@@ -205,7 +217,7 @@ before applying the logistic function to obtain the probability of `classes_[1]`
 
 ## Array API and grid search
 
-All eight estimators can run with scikit-learn's
+The eight original numeric estimators can run with scikit-learn's
 `config_context(array_api_dispatch=True)` and `GridSearchCV` on
 `array-api-strict` CPU arrays. The tests use integer `cv` and default scoring.
 See the [pliable example](pliable.md#experimental-array-api-inputs) for setup.
@@ -217,7 +229,7 @@ Category fusion uses the CPU for segment and cluster metadata. Use
 numeric or boolean class labels and numeric segment codes with Array
 API arrays.
 
-The pliable estimators advertise `array_api_support=True`. The other six
+The numeric Pliable estimators advertise `array_api_support=True`. The other six
 retain `False` pending broader upstream conformance.
 
 ### PyTorch hardware verification

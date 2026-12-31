@@ -13,6 +13,7 @@ from sklearn.utils.validation import check_is_fitted, validate_data
 from ._category_fusion_solver import _solve_category_fusion
 from ._pliable import _array_api_features, _array_api_input, _array_api_weights, _host_input
 from ._solver import _namespace, _sigmoid
+from ._model_tools import _PenaltyTools, _report
 from ._validation import (
     _BinaryClassifier,
     _binary_target,
@@ -26,7 +27,7 @@ from ._validation import (
 _FUSION_COLUMNS = {"full": slice(None), "slopes": slice(1, None), "intercepts": slice(0, 1)}
 
 
-class _CategoryFusion(BaseEstimator):
+class _CategoryFusion(_PenaltyTools, BaseEstimator):
     # Models serialized before fusion_mode was added used full fusion.
     fusion_mode = "full"
 
@@ -124,7 +125,8 @@ class _CategoryFusion(BaseEstimator):
                 raise ValueError("Only one class has positive sample weight.")
             if classes.shape != (2,):
                 raise ValueError("Only binary classification is supported.")
-            if xp.isdtype(y.dtype, "real floating") and not bool(xp.all(y == xp.floor(y))):
+            active = y[weight > 0]
+            if xp.isdtype(y.dtype, "real floating") and not bool(xp.all(active == xp.floor(active))):
                 raise ValueError("Classification targets must be discrete.")
             self.classes_ = classes
             y = y == classes[1]
@@ -142,6 +144,10 @@ class _CategoryFusion(BaseEstimator):
         return features, _host_input(X[:, index])
 
     def _finish_fit(self, beta, fusion_columns):
+        self.convergence_report_ = _report(
+            self, self.n_iter_, self.converged_,
+            "tolerance" if self.converged_ else "max_iter",
+        )
         if not self.converged_:
             warnings.warn("Category fusion reached max_iter.", ConvergenceWarning, stacklevel=3)
         xp = _namespace(beta)

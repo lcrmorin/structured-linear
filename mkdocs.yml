@@ -12,14 +12,22 @@ theme:
 nav:
   - Overview: index.md
   - Getting started: getting-started.md
-  - Estimators:
+  - Groupers: groupers.md
+  - Models:
+      - Independent and shared equations: segmentation.md
       - Comparison and preprocessing: estimators.md
       - Pliable lasso: pliable.md
       - Fused scorecards: fused.md
       - Data-shared lasso: data-shared.md
       - Category fusion: category-fusion.md
-  - Category grouping: groupers.md
+  - Tools:
+      - Summaries and penalty paths: model-tools.md
+      - Group support and stability: group-diagnostics.md
+      - Compare predictions and calibration: evaluation.md
+      - Reuse category maps: reusing-groups.md
   - Worked examples:
+      - Compare three sector models: sector-workflow.md
+      - Sector curves and insolvency risk: sector-splines.md
       - Train and deploy a grouping pipeline: grouping-pipeline-example.md
       - From raw measurements to a fused scorecard: fused-example.md
       - Conditional slopes and paths: real-data-example.md
