@@ -16,7 +16,10 @@ from ._factories import (
     pliable,
 )
 
+from ._grouped import GroupedModel
+
 __all__ = [
+    "GroupedModel",
     "CategoryFusion",
     "DataSharedLasso",
     "FusedScorecard",
