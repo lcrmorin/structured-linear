@@ -18,6 +18,8 @@ import pytest
     ],
 )
 def test_documented_workflow(page, tmp_path, monkeypatch):
+    # Select a non-interactive canvas before any example creates a figure.
+    pytest.importorskip("matplotlib").use("Agg")
     plt = pytest.importorskip("matplotlib.pyplot")
     monkeypatch.setattr(plt, "show", lambda: None)
     monkeypatch.chdir(tmp_path)
