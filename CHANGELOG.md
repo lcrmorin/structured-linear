@@ -1,5 +1,68 @@
 # Changelog
 
+## 0.4.0
+
+This release adds two ways to work with categories. Fit a separate model
+per group, or share selected slopes and curves across categories. See the
+[upgrade guide for 0.3.3 users](docs/getting-started.md#upgrading-from-033).
+
+### Groupers and maps
+
+- Add `ConditionalEffectGrouper` for regression and binary classification.
+  Compare full predictions, centered effects or scores at a common anchor
+  using ridge or logistic pilot models.
+- Apply known partitions with `FixedGrouper` without requiring a target.
+- Save and restore several predictor maps in one versioned JSON file
+  with `save_maps` and `load_maps`. Optionally include grouping reports and
+  the policy for unseen categories. Single-map JSON remains supported.
+- Inspect how often pairs of labels stay together under resampling.
+  Bootstrap rows or whole entities and count failed draws.
+
+### Models
+
+- Fit independent equations with `GroupedModel`. Learn groups within each
+  training fold, require sufficient samples and class counts, and optionally
+  use a pooled fallback for small groups or unseen labels.
+- Fit `Pliable` with a nominal modifier and choose category, group or shared
+  intercepts. Shrink baseline differences with `intercept_penalty` and allow
+  the shared equation to score unseen labels.
+- Use `slope_groups` to learn a partition per predictor or per block of
+  predictors. Inspect `slope_maps_`, `slope_reports_` and `effect_table()`.
+- Fit centered cubic `Spline` terms within categorical `Pliable`. Each curve
+  has one map across its basis terms and a shared missing-value effect.
+  Inspect equations with `formula` and `effect_curve`, or draw labeled curves
+  and training ranges with `plot_effect` and the optional `plot` extra.
+
+### Inspection and evaluation
+
+- Inspect training support, entity counts and evaluation metrics by
+  category, predictor map or combination of maps. Refit preprocessing and
+  maps from the original rows when checking Pliable stability.
+- Inspect independent penalty paths, summaries, convergence diagnostics,
+  coefficients, memberships and validation scores across penalty families.
+  Call `score_table` directly on the automatic scorecard interface.
+- Compare fixed predictions on matched rows, overall and by group, with
+  paired intervals. Inspect calibration and monitor category shifts.
+- Add a [worked comparison on simulated accounts](docs/sector-workflow.md)
+  and a [French insolvency example](docs/sector-splines.md) with group
+  memberships, fitted curves and calibration.
+
+### Fixes and compatibility
+
+- Ignore zero-weight labels in automatic task detection. Reuse compatible
+  warm starts in numeric `Pliable`. Keep the last successful grouper fit
+  intact after a failed refit.
+- Check pandas row alignment before resampling in supervised grouper
+  and categorical Pliable stability reports.
+- Omit unused spline missingness flags from Gaussian grouping while keeping
+  them in the scoring basis. Correct the grouping pipeline example to use
+  the one-hot columns as modifiers.
+- Convert numeric Array API fits to host values for scoring export. Support
+  categorical Pliable equations with linear inputs. SQL export rejects
+  mixtures of text and numeric segment labels.
+- Use `save_model` for fitted spline transformations. The version-1 scoring
+  dictionary and SQL exporter cannot represent spline bases.
+
 ## 0.3.3
 
 - Preserve the target array device for fitted class labels when `Pliable`
