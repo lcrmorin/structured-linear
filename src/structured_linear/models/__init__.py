@@ -17,6 +17,7 @@ from ._factories import (
 )
 
 from ._grouped import GroupedModel
+from ._spline import Spline
 
 __all__ = [
     "GroupedModel",
@@ -24,6 +25,7 @@ __all__ = [
     "DataSharedLasso",
     "FusedScorecard",
     "Pliable",
+    "Spline",
     "category_fusion",
     "data_shared_lasso",
     "fused_scorecard",
