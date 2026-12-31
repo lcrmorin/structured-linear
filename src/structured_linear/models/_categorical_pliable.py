@@ -8,6 +8,7 @@ from scipy.special import expit
 from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
 from sklearn.utils.validation import check_is_fitted, check_scalar, validate_data
 
+from .._model_tools import _PenaltyTools
 from .._solver import (
     InteractionDesign,
     LogisticInteractionDesign,
@@ -86,7 +87,7 @@ def _spline_grouper_inputs(grouper, x, keys, splines, blocks):
     return grouper, x
 
 
-class _CategoricalPliable(_EffectInspection, _GroupDiagnostics, BaseEstimator):
+class _CategoricalPliable(_EffectInspection, _GroupDiagnostics, _PenaltyTools, BaseEstimator):
     """Fit shared coefficients with group-specific Pliable slope adjustments."""
 
     def __init__(

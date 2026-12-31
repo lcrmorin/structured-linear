@@ -10,6 +10,7 @@ from ._array_lasso import ArrayLassoDesign, _fit_inputs
 from ._pliable import _array_api_features, _host_input
 from ._solver import _namespace, _sigmoid
 from ._sparse_logistic import _logistic_lasso
+from ._model_tools import _PenaltyTools, _fit_lasso, _report
 
 
 from ._validation import (
@@ -22,7 +23,7 @@ from ._validation import (
 )
 
 
-class _DataSharedLasso(BaseEstimator):
+class _DataSharedLasso(_PenaltyTools, BaseEstimator):
     """Shared slopes plus segment-specific sparse deviations."""
 
     def __init__(self, *, segment_feature=-1, alpha=0.01, deviation_weight=1.0,
@@ -120,6 +121,8 @@ class _DataSharedLasso(BaseEstimator):
         design = ArrayLassoDesign(weight, (n_groups + 1) * n_features, forward, adjoint, logistic)
         result = design.fit(y, self.alpha, self.max_iter, self.tol)
         fitted, self.n_iter_ = result.coefficients, result.n_iter
+        self.converged_ = result.converged
+        self.convergence_report_ = _report(self, self.n_iter_, self.converged_)
         self.intercept_ = fitted[-1]
         self.shared_coef_ = fitted[:n_features]
         deviations = xp.reshape(fitted[n_features:-1], (n_groups, n_features))
@@ -241,8 +244,9 @@ class DataSharedLassoRegressor(RegressorMixin, _DataSharedLasso):
         X, y, weight = _weighted_rows(X, y, sample_weight)
         design = self._fit_design(X)
         model = Lasso(alpha=self.alpha, max_iter=self.max_iter, tol=self.tol)
-        model.fit(design, np.asarray(y, dtype=float), sample_weight=weight)
+        self.converged_ = _fit_lasso(model, design, np.asarray(y, dtype=float), weight)
         self.n_iter_ = int(model.n_iter_)
+        self.convergence_report_ = _report(self, self.n_iter_, self.converged_)
         self.intercept_ = float(model.intercept_)
         self._set_coefficients(model.coef_)
         return self
@@ -295,9 +299,10 @@ class DataSharedLassoClassifier(_BinaryClassifier, _DataSharedLasso):
         X, y, weight = _weighted_rows(X, y, sample_weight)
         self.classes_, y = _binary_target(y)
         design = self._fit_design(X)
-        self.intercept_, coefficients, _, self.n_iter_ = _logistic_lasso(
+        self.intercept_, coefficients, _, self.n_iter_, self.converged_ = _logistic_lasso(
             design, y, weight, self.alpha, self.max_iter, self.tol
         )
+        self.convergence_report_ = _report(self, self.n_iter_, self.converged_)
         self._set_coefficients(coefficients)
         return self
 

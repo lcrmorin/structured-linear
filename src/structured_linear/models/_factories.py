@@ -12,6 +12,7 @@ from .._category_fusion import CategoryFusionClassifier, CategoryFusionRegressor
 from .._fused import FusedScorecardClassifier, FusedScorecardRegressor
 from .._pliable import PliableClassifier, PliableRegressor, _host_input
 from .._shared import DataSharedLassoClassifier, DataSharedLassoRegressor
+from .._model_tools import _PenaltyTools
 from .._target import infer_task, validate_task
 from .._validation import _normalized_weights
 from ._categorical_pliable import _CategoricalClassifier, _CategoricalRegressor
@@ -44,7 +45,7 @@ def _same_parameter(left, right):
         return False
 
 
-class _AutoEstimator(BaseEstimator):
+class _AutoEstimator(_PenaltyTools, BaseEstimator):
     """Select a concrete estimator from the target supplied to fit."""
 
     def __init__(self, regressor, classifier):

@@ -19,6 +19,7 @@ from ._solver import (
     solve,
 )
 from ._validation import _normalized_weights
+from ._model_tools import _PenaltyTools
 
 
 def _array_api_features(X, xp):
@@ -82,7 +83,7 @@ def _array_api_weights(sample_weight, X, xp):
     return weight / xp.sum(weight)
 
 
-class _PliableBase(BaseEstimator):
+class _PliableBase(_PenaltyTools, BaseEstimator):
     def __init__(self, *, alpha=1.0, l1_ratio=0.5, modifier_features=None,
                  fit_intercept=True, max_iter=10000, tol=1e-6, warm_start=False):
         self.alpha = alpha

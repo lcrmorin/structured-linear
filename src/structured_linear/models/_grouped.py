@@ -10,6 +10,7 @@ from sklearn.utils.metaestimators import available_if
 from sklearn.utils.validation import check_is_fitted, validate_data
 
 from .._alignment import _check_order
+from .._model_tools import _ModelTools
 from .._target import infer_task
 from .._validation import _binary_target
 from ..groupers._validation import validate_positive_integer
@@ -24,7 +25,7 @@ from ._routing import (
 )
 
 
-class GroupedModel(MetaEstimatorMixin, BaseEstimator):
+class GroupedModel(_ModelTools, MetaEstimatorMixin, BaseEstimator):
     """Fit one independent regressor or binary classifier per category group.
 
     Parameters

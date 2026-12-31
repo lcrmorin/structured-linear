@@ -7,6 +7,7 @@ from .groupers import (
     GaussianCategoryGrouper,
     ResponseProfileGrouper,
 )
+from .inspection import fit_path, path_table, plot_coefficients, plot_groups, summary
 from .models import (
     CategoryFusion,
     CategoryFusionClassifier,
@@ -44,10 +45,15 @@ __all__ = [
     "ResponseProfileGrouper",
     "calibration_table",
     "compare_models",
+    "fit_path",
     "load_maps",
     "monitor",
+    "path_table",
     "plot_calibration",
+    "plot_coefficients",
+    "plot_groups",
     "save_maps",
+    "summary",
     "category_fusion",
     "data_shared_lasso",
     "fused_scorecard",
