@@ -8,7 +8,7 @@ after deployment.
 ## Create the training data
 
 Generate two categories with the same response profile and one category
-with a higher event rate. The numeric predictor varies within each category.
+with a higher baseline and an opposite slope. The numeric predictor varies within each category.
 
 ```python
 import numpy as np
@@ -16,7 +16,8 @@ import numpy as np
 rng = np.random.default_rng(42)
 categories = np.repeat(["online", "retail", "wholesale"], 120)
 value = np.tile(np.linspace(-2, 2, 120), 3)
-log_odds = -0.5 + 0.6 * value + 1.6 * (categories == "wholesale")
+wholesale = categories == "wholesale"
+log_odds = -0.5 + 0.6 * value + wholesale * (1.6 - 1.2 * value)
 probabilities = 1 / (1 + np.exp(-log_odds))
 y = np.where(rng.random(len(value)) < probabilities, "yes", "no")
 
@@ -52,9 +53,9 @@ pipeline = Pipeline([
     )),
     ("encode", ColumnTransformer([
         ("numeric", StandardScaler(), [0]),
-        ("group", OneHotEncoder(handle_unknown="ignore"), [1]),
+        ("group", OneHotEncoder(handle_unknown="ignore", sparse_output=False), [1]),
     ])),
-    ("model", Pliable(task="classification")),
+    ("model", Pliable(task="classification", modifier_features=[1, 2])),
 ])
 
 search = GridSearchCV(
@@ -68,6 +69,11 @@ search = GridSearchCV(
 fitted = search.best_estimator_
 print("Selected alpha", search.best_params_["model__alpha"])
 ```
+
+Column 0 is the scaled predictor. The two indicator columns are explicitly
+designated as modifiers so both can change its slope. With a variable
+number of groups, use [built-in categorical Pliable](segmentation.md) to
+determine the modifier layout separately inside every fit.
 
 The example tunes the prediction penalty while fixing the grouping count.
 The cross-validation score serves model selection. Use an independent test
@@ -91,7 +97,7 @@ print("Groups selected", grouper.grouping_report_["selected_group_count"])
 ## Score known and unseen categories after reload
 
 The grouper maps an unseen category to `-1` in this pipeline.
-`OneHotEncoder(handle_unknown="ignore")` encodes that unseen group as all
+`OneHotEncoder(handle_unknown="ignore", sparse_output=False)` encodes that unseen group as all
 zeros for the group indicators. The model still uses the numeric predictor
 and intercept. This is the fallback behavior of this fitted pipeline.
 

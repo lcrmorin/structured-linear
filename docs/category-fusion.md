@@ -105,7 +105,9 @@ Cluster IDs are local to each fit. Compare the sets of segments assigned
 to each group rather than comparing the numeric IDs across fits.
 
 See the [German Credit comparison](benchmark.md#category-fusion-on-german-credit)
-for a path evaluated with cross-validation.
+for a path evaluated with cross-validation. Use
+[`path_table`](model-tools.md#did-the-pair-ever-appear) to check which
+candidate contained a particular group and how it scored on validation.
 
 ## Array API inputs
 
@@ -120,5 +122,6 @@ for verified CUDA and Apple MPS configurations.
 ## Group categories before fitting
 
 Use the [category groupers](groupers.md) when you need a fitted category map
-before training a downstream model. Both groupers can run inside a scikit-learn
-pipeline and report the merge path.
+before training a downstream model. The three supervised groupers can
+run inside a scikit-learn pipeline and report the merge path.
+[`FixedGrouper`](reusing-groups.md) applies a known map without a target.

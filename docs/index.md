@@ -5,24 +5,25 @@
 [![scikit-learn 1.6+](https://img.shields.io/badge/scikit--learn-1.6%2B-F7931E?logo=scikitlearn&logoColor=white)](getting-started.md)
 [![Tests on main](https://github.com/lcrmorin/structured-linear/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/lcrmorin/structured-linear/actions/workflows/tests.yml?query=branch%3Amain)
 
-Structured Linear is for problems where one ordinary linear or logistic model
-is too rigid, but you still want to explain what each input does. Each model
-family has one entry point for regression and binary classification.
+Structured Linear fits interpretable regression and binary classification
+models with the scikit-learn interface. Use a grouper to learn a reusable
+category map, or let a model learn different groups for each predictor.
 
-[Install the package and fit your first model](getting-started.md).
+[Install 0.4.0 and fit your first model](getting-started.md) · [Upgrade from 0.3.3](getting-started.md#upgrading-from-033)
 
 ## AI assistance and review status
 
-Much of Structured Linear's code, tests, and documentation was generated with
-AI assistance. Releases undergo automated tests and installation checks. Human
-review has been limited, and the implementation and statistical methods have
-not received an in-depth independent review. Validate the package on your own
-data before relying on it for consequential decisions.
+AI tools generated much of the code, documentation and test suite.
+Human review has been limited. The implementation and statistical methods
+have not undergone an independent, in-depth review. Validate the package
+on your own data before relying on it for consequential decisions.
 
 ## Groupers
 
 | Method | Use it when | Entry point |
 | --- | --- | --- |
+| [Conditional effect grouping](groupers.md#conditional-effects) | Compare regularized regression or logit predictions on common predictor values | `ConditionalEffectGrouper` |
+| [Fixed grouping](reusing-groups.md) | Reuse a known partition without a target | `FixedGrouper` |
 | [Gaussian category grouping](groupers.md) | You need a map based on shared linear effects before fitting a predictor | `GaussianCategoryGrouper` |
 | [Response-profile grouping](groupers.md) | You need a map based on outcome profiles in common predictor cells | `ResponseProfileGrouper` |
 
@@ -32,37 +33,48 @@ data before relying on it for consequential decisions.
 
 | Method | Use it when | Entry point |
 | --- | --- | --- |
-| [Pliable lasso](pliable.md) | An input’s effect changes with another variable | `Pliable()` |
+| [Independent models by group](segmentation.md) | Fit an estimator for each group and a fallback for sparse or unseen labels | `GroupedModel()` |
+| [Pliable lasso](pliable.md) | Share slopes or entire curves by category, or vary slopes with numeric modifiers | `Pliable()` |
 | [Fused scorecard](fused.md) | Neighboring bands can share a score | `FusedScorecard()` |
 | [Data-shared lasso](data-shared.md) | Segments mostly behave alike but may need different slopes | `DataSharedLasso()` |
 | [Category fusion](category-fusion.md) | Unordered categories can share full equations or selected effects | `CategoryFusion()` |
+
+[Which accounting curves vary by sector?](sector-splines.md)
+See how construction shares its turnover curve with real estate and its
+financial autonomy curve with transport. The example compares three
+models on French company accounts, including AUC and calibration.
 
 The [API reference](api.md) lists parameters and fitted attributes.
 The [estimator guide](estimators.md) compares input formats and preprocessing.
 The [benchmark](benchmark.md) shows where the models helped and where a
 conventional baseline did just as well.
 
-## Inspect or deploy a fit
+## Inspect and compare fits
+
+[Compare three sector models on simulated accounts](sector-workflow.md).
+Choose penalties on validation rows, then inspect group membership,
+curve support and calibration on the same test sample.
+
+- [Model summaries and penalty paths](model-tools.md)
+- [Group support and stability](group-diagnostics.md)
+- [Paired comparisons, calibration and monitoring](evaluation.md)
+- [Fixed groups and saving multiple maps](reusing-groups.md)
+
+## Explain or deploy a fit
 
 - Use the [estimator guide](estimators.md#explain-individual-predictions) to inspect fitted effects and explain a prediction.
 - Use the [save and export guide](model-export.md) to choose between a fitted Python pipeline, a standalone category map, or scoring equations for SQL.
 
 ## When not to use it
 
-Start with ordinary linear or logistic regression if a single equation is
-enough. Use Structured Linear when the structure itself matters: fewer
-scorecard bands, shared equations, or an explanation of how effects change
-across groups. The German Credit benchmark does not establish a predictive
+Use ordinary linear or logistic regression when one equation is enough.
+The [German Credit comparison](benchmark.md) found no clear predictive
 advantage over simpler models.
 
 ## Hardware compatibility
 
-[![NVIDIA CUDA float32 and float64](https://img.shields.io/badge/NVIDIA%20CUDA-float32%20%7C%20float64-237B2D)](estimators.md#pytorch-hardware-verification)
-[![Apple MPS float32](https://img.shields.io/badge/Apple%20MPS-float32-555555)](estimators.md#pytorch-hardware-verification)
-
-The badges link to tested PyTorch configurations, not continuous CI.
-CUDA and Apple Silicon MPS checks are run on demand. Only the two Pliable
-estimators advertise scikit-learn's `array_api_support` tag; the other six
-have tested native paths but do not advertise that tag.
+Groupers, `GroupedModel` and categorical `Pliable` use CPU inputs.
+See [array and device support](estimators.md#array-api-and-grid-search)
+for numeric estimators.
 
 Structured Linear is distributed under the [BSD 3-Clause license](https://github.com/lcrmorin/structured-linear/blob/main/LICENSE).
