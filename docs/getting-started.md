@@ -21,28 +21,6 @@ python -m pip install "structured-linear[plot]==0.4.1" pandas
 [Try a spline model on simulated data](pliable.md#group-a-whole-spline)
 or [explore sector groups in French accounts](sector-splines.md).
 
-## Upgrading from 0.3.3
-
-The model families and [explicit estimator classes](estimator-classes.md)
-keep their existing import paths. Use the same installation command above
-in a separate environment to compare predictions before switching over.
-
-- **Weighted fits.** Automatic task detection ignores rows with zero weight.
-  If that leaves only two distinct class labels, an older regression fit
-  may now become a classifier. Use `task="regression"` for a numeric response
-  with two possible values when you want regression.
-- **Category maps.** Continue to read individual version-1 JSON maps with
-  `load_mapping`. Use [`save_maps` and `load_maps`](reusing-groups.md)
-  when each predictor has its own partition.
-- **Fitted models.** Keep the original environment for scoring saved
-  Python models. Joblib files have no cross-version compatibility guarantee.
-  Deployment bundles check package and dependency versions by default.
-  Before replacing a deployed fit, compare predictions on representative
-  inputs, including rare categories and any supported fallbacks.
-- **SQL.** Export now rejects segment labels that mix text and numbers.
-  Choose a consistent label type before fitting. [Spline models](model-export.md)
-  require Python persistence to preserve their fitted transformations.
-
 ## Fit a binary classifier
 
 This example treats loan purpose as a segment label and scaled loan duration

@@ -33,6 +33,23 @@ across fits. A predictor with one shared curve has only one slope group.
 You can also use `by="category"` for original labels unless a predictor
 is already named `category`.
 
+### Crossed groups
+
+The [French accounts comparison](sector-splines.md#which-sectors-share-a-curve)
+has three turnover curves and three financial autonomy curves. Each cell
+below lists the sector labels with that pair of curves. A darker cell
+contains more labels. `UNKNOWN` is a training label for missing sector
+information.
+
+![Three turnover rows crossed with three autonomy columns. Eight cells contain sectors. Turnover G3 and autonomy G1 have no joint observations.](crossed-sector-maps.png)
+
+Construction (F) and real estate (L) share turnover group G1, but only
+construction shares both curves with transport (H). The empty cell gives
+no row in `crossed`. For the eight observed combinations, use the company
+and event counts to check how much support each has.
+
+### Count observations and companies
+
 Each positive-weight row counts once. `observed` is the mean target for
 regression and the fraction of `classes_[1]` for classification.
 Classification rows also include `events`, `non_events` and
@@ -124,7 +141,17 @@ group sizes and adjusted Rand scores.
 
 For each pair of labels, `joint_counts` counts successful draws containing
 both labels. `co_membership` is the fraction of those draws that put the
-labels together. A pair with no joint draws gets `NaN`. Group numbering
+labels together. Let $\mathcal B_{cd}$ contain the successful draws with both labels
+$c$ and $d$. For the map $g_b$ learned in draw $b$, the estimate is
+
+$$
+\widehat P_{cd}=\frac{1}{|\mathcal B_{cd}|}
+\sum_{b\in\mathcal B_{cd}}\mathbf{1}\{g_b(c)=g_b(d)\}.
+$$
+
+If 12 of 20 draws contain both labels and succeed, and nine of those
+12 put them together, the reported fraction is $9/12=0.75$.
+A pair with no joint draws gets `NaN`. Group numbering
 can change across draws without changing this fraction. A common curve
 or a fixed partition has deterministic membership where both labels are
 present. With many categories, request one variable at a time to limit

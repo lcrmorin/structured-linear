@@ -1,11 +1,15 @@
-# Classifier benchmark
+# Classifier benchmarks
 
-**What did we learn?** On German Credit, the first comparison found little
-difference between the structured classifiers and ridge logistic regression.
-On synthetic problems, each structured classifier performed best when the
-data matched the pattern it was designed to capture. In a
-[separate German Credit split](#category-fusion-on-german-credit), pooled
-logistic regression beat category fusion.
+On [German Credit](#ridge-versus-three-structured-classifiers), the three
+structured models finished close to ridge logistic regression. On simulated
+data, the advantage depended on which effects the model could share.
+A [separate German Credit split](#category-fusion-on-german-credit) favored
+pooled logistic regression over category fusion.
+
+The [French BODACC comparison](#french-corporate-insolvency-bodacc) asks a
+different question. Do sector-specific groups of curves improve predictions?
+Shared curves scored slightly better on test. All three models overpredicted
+the opening rate.
 
 ## Ridge versus three structured classifiers
 
@@ -26,7 +30,15 @@ and other purposes. Age is the continuous modifier. Mean held-out AUC was
 0.632 for ridge, 0.635 for fused scorecards, 0.632 for data-shared lasso,
 and 0.639 for pliable lasso. The differences on this dataset are small.
 
-## How the comparison works
+![Mean log loss relative to ridge across five folds. All three German Credit ranges cross zero. The largest gains match the simulated effect patterns.](benchmark-fold-differences.png)
+
+Each marker is the mean of five fold differences. The line spans the
+smallest to largest observed difference. Values to the left of zero favor
+the structured classifier. On German Credit each model beat ridge on
+some folds and lost on others. On the simulated stepwise problem the
+fused scorecard beat ridge on all five.
+
+### How the comparison works
 
 All four models use the same five evaluation splits, stratified by outcome
 label. Within each training split, three-fold cross-validation picks from
@@ -44,7 +56,7 @@ preprocessing choices can change model rankings, and the reported losses
 do not measure whether particular interactions, bins, or category groups
 were recovered.
 
-## Reproduce the comparison
+### Reproduce the comparison
 
 From an installed checkout, run `python benchmarks/compare_classifiers.py`.
 This downloads the archive from UCI. To run offline, pass
@@ -89,3 +101,73 @@ loss. This is one split, not a general ranking of the models.
 
 Run `python benchmarks/compare_category_fusion.py` from an installed checkout.
 Use `--german-credit-archive /path/to/archive.zip` to run offline.
+
+## French corporate insolvency (BODACC)
+
+**Shared curves had the lowest test log loss and highest AUC.** This
+exploratory comparison covers 219,402 test companies with 1,350 recorded
+openings. The differences in ranking were small.
+
+### Which curves vary by sector?
+
+The models use turnover, liquidity, operating surplus (EBE) margin and
+financial autonomy. Each `Pliable` fit keeps a separate intercept for
+each French activity section (NAF). For a sector $c$, the score has the
+form
+
+$$
+\operatorname{logit} p(x,c)=b_c+
+\sum_{j=1}^{4}f_{j,g_j(c)}(x_j)+\delta^\top m.
+$$
+
+The map $g_j$ selects one entire curve for a variable. The flags $m$
+capture missing values. **Shared** uses one curve per variable.
+**Selective** uses three curves each for turnover and financial autonomy.
+**Fully grouped** uses three curves for every variable. Each variable
+can group the sectors differently.
+
+| Curves | Validation log loss | Test log loss | Test AUC | Calibration intercept | Calibration slope |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Shared (4) | 0.054201 | 0.034209 | 0.78885 | −0.314 | 1.021 |
+| Selective (8) | 0.054181 | 0.034263 | 0.78743 | −0.314 | 1.033 |
+| Fully grouped (12) | 0.054177 | 0.034263 | 0.78674 | −0.304 | 0.979 |
+
+Calibration uses unadjusted test predictions. The
+[intercept and slope](evaluation.md#inspect-predicted-probabilities) come
+from separate fits. The selective model's small validation advantage over
+shared curves reversed on test. Its test AUC difference was −0.00142
+(paired 95% interval −0.00361 to +0.00077). Both a small gain and a
+small loss are compatible with these fixed predictions.
+
+![Mean predicted opening rates were close to the observed 1.079% on validation. All three predicted about 0.83% on test, above the observed 0.615%.](bodacc-opening-rates.png)
+
+The dashed lines mark the recorded rates. On test the shared model
+predicted roughly 8.4 openings per 1,000 companies, compared with 6.2
+recorded. Its calibration slope was close to one, yet its average
+predicted risk was too high.
+
+### Scope and limits
+
+This retrospective comparison used the first eligible filing per company
+in the April 2025 split of the private French accounts panel (v5). A case
+was a judicial reorganization or liquidation opening recorded in BODACC
+within 12 months, dated by judgment. A zero meant covered follow-up with
+no qualifying opening found. Unresolved windows were excluded.
+
+Training used 281,250 companies (2,970 openings), validation 70,536
+(761) and test 219,402 (1,350), with no company overlap. Only training
+data determined spline bases and sector memberships. Validation log loss
+selected the penalty for each model. All 12 candidate fits converged.
+
+The study used a development build with externally prepared spline terms.
+The results describe that study and do not test a particular PyPI release.
+Earlier results from this test period informed the choice of the two
+selective variables. A fresh period, evidence of predictor availability
+at scoring time and independent checks of screened negatives are needed
+for predictive validation.
+
+[Inspect the fitted curves, sector groups and calibration](sector-splines.md)
+or [run the workflow on simulated accounts](sector-workflow.md).
+To regenerate the figures on this page from the saved summaries, install
+the plotting extra and run `python benchmarks/plot_documentation.py` from
+the repository root. This step requires no company records or model fitting.

@@ -36,7 +36,10 @@ nav:
       - Families and groupers: api.md
       - Concrete estimator classes: estimator-classes.md
   - Save and export: model-export.md
-  - Benchmark: benchmark.md
+  - Benchmarks: benchmark.md
+  - Version history: versions.md
+watch:
+  - CHANGELOG.md
 plugins:
   - search
   - mkdocstrings:
@@ -52,6 +55,9 @@ plugins:
 strict: true
 markdown_extensions:
   - tables
+  - pymdownx.snippets:
+      base_path: !relative $config_dir
+      check_paths: true
   - pymdownx.highlight
   - pymdownx.superfences
   - pymdownx.arithmatex:

@@ -185,7 +185,8 @@ $$
 
 For regression $\eta$ is the prediction. For classification it is the
 log odds of `classes_[1]`. All basis columns of predictor $j$ use the same
-map $g_j$. The penalty can shrink individual coefficients to zero.
+map $g_j$. The penalty acts on each basis column separately, so a
+whole curve can share one map even when some coefficients shrink to zero.
 The missingness coefficient $\delta_j$ is common to all categories.
 Inputs outside `splines` stay linear and must be finite.
 

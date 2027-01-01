@@ -90,6 +90,12 @@ The fitted slope for B is approximately `2.00 + 2.94 = 4.94`.
 For a predictor value of 1, the unseen segment gets the shared slope plus
 the fitted intercept. B also gets its fitted deviation.
 
+![The shared line rises by 2 per unit. Segment B rises by 4.94, a difference of 2.94 at x equal to one.](data-shared-slope.png)
+
+Both lines pass through zero after subtracting the shared intercept.
+At $x=1$ the vertical gap equals the deviation. At $x=-1$ the gap
+reverses sign.
+
 Reference [Gross and Tibshirani, *Data Shared Lasso*](https://doi.org/10.1016/j.csda.2016.02.015).
 
 ## Inspect the fitted slopes

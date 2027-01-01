@@ -27,6 +27,12 @@ outcomes. Reuse its fitted boundaries at prediction time. Use the same
 ordered codes when comparing two penalties so changes to the score table
 reflect fusion on a common binning.
 
+![Two fitted step functions. The larger penalty joins more neighboring bins, reducing six score bands to four.](fused-bin-effects.png)
+
+In the [worked example](fused-example.md#compare-two-penalties), increasing
+$\alpha$ from 0.002 to 0.035 reduced six score bands to four. Held-out log
+loss rose from 0.5205 to 0.5626.
+
 ## Fitted outputs
 
 The first bin in each feature has a zero reference effect. `score_table()`

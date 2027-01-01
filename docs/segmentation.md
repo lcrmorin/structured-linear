@@ -21,6 +21,27 @@ Compare the two models using [paired scores](evaluation.md) on identical
 rows. Use `performance_table` for per-group event counts, discrimination
 and calibration. Both estimators accept `entity_ids` for distinct counts.
 
+## What changes in the equation?
+
+Let $c$ be the original label and $g(c)$ its group. With a linear or
+logistic base estimator, `GroupedModel` fits a complete equation for
+each supported group. A joint `Pliable` fit can keep a baseline for
+each label while sharing slopes within that same partition.
+
+$$
+\begin{aligned}
+\eta_{\mathrm{local}}(x,c) &= b_{g(c)} + x^\top w_{g(c)},\\
+\eta_{\mathrm{joint}}(x,c) &= b+a_c+x^\top(\beta+\theta_{g(c)}).
+\end{aligned}
+$$
+
+The joint slope combines a common term $\beta$ and a group adjustment.
+For regression, $\eta$ is the prediction. For classification, $\eta$ is
+the log odds. The dots below mark the intercepts in the
+[worked example](#reading-the-two-fits).
+
+![The independent fit has two lines. Pliable gives A and B parallel rising lines and C and D parallel falling lines, each with its own intercept.](segmentation-lines.png)
+
 ## Try both models on the same categories
 
 This synthetic example has four labels, two slope patterns and different
@@ -132,6 +153,16 @@ assert liquidity_map["A"] == liquidity_map["C"] != liquidity_map["B"]
 for row in crossed.effect_table():
     print(row["category"], row["slope_groups"], row["slopes"])
 ```
+
+For the two partitions in this example, the fitted equation has the form
+
+$$
+\eta(x,c)=b_c + w_{T,g_T(c)}T + w_{L,g_L(c)}L + w_M M.
+$$
+
+Turnover $T$ uses the A–B and C–D pairs. Liquidity $L$ uses A–C and
+B–D. Margin $M$ has a common slope. The [sector map](group-diagnostics.md#crossed-groups)
+shows the same idea for whole curves.
 
 For a comparison with the same number of slope coefficients, use
 `slope_groups={(0, 1): 2, 2: 1}`. This gives turnover and liquidity a

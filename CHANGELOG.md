@@ -1,6 +1,8 @@
-# Changelog
+# Version history
 
 ## 0.4.1
+
+1 January 2027 · [PyPI](https://pypi.org/project/structured-linear/0.4.1/)
 
 - Use the native logistic regularization parameter in `ConditionalEffectGrouper`
   on scikit-learn 1.10 and later. This avoids the deprecation warning for
@@ -8,9 +10,11 @@
 
 ## 0.4.0
 
-This release adds two ways to work with categories. Fit a separate model
-per group, or share selected slopes and curves across categories. See the
-[upgrade guide for 0.3.3 users](docs/getting-started.md#upgrading-from-033).
+31 December 2026 · [PyPI](https://pypi.org/project/structured-linear/0.4.0/)
+
+Fit a separate model per group, or share selected slopes and curves
+across categories. Existing model families and estimator classes keep
+their import paths.
 
 ### Groupers and maps
 
@@ -20,7 +24,8 @@ per group, or share selected slopes and curves across categories. See the
 - Apply known partitions with `FixedGrouper` without requiring a target.
 - Save and restore several predictor maps in one versioned JSON file
   with `save_maps` and `load_maps`. Optionally include grouping reports and
-  the policy for unseen categories. Single-map JSON remains supported.
+  the policy for unseen categories. Read existing single-map JSON files
+  with `load_mapping`.
 - Inspect how often pairs of labels stay together under resampling.
   Bootstrap rows or whole entities and count failed draws.
 
@@ -49,15 +54,17 @@ per group, or share selected slopes and curves across categories. See the
   Call `score_table` directly on the automatic scorecard interface.
 - Compare fixed predictions on matched rows, overall and by group, with
   paired intervals. Inspect calibration and monitor category shifts.
-- Add a [worked comparison on simulated accounts](docs/sector-workflow.md)
-  and a [French insolvency example](docs/sector-splines.md) with group
+- Add a [worked comparison on simulated accounts](https://lcrmorin.github.io/structured-linear/sector-workflow/)
+  and a [French insolvency example](https://lcrmorin.github.io/structured-linear/sector-splines/) with group
   memberships, fitted curves and calibration.
 
 ### Fixes and compatibility
 
-- Ignore zero-weight labels in automatic task detection. Reuse compatible
-  warm starts in numeric `Pliable`. Keep the last successful grouper fit
-  intact after a failed refit.
+- Ignore zero-weight rows in automatic task detection. If the remaining
+  target has two distinct numeric values, set `task="regression"` to
+  keep a regression fit.
+- Reuse compatible warm starts in numeric `Pliable`. Keep the last successful
+  grouper fit intact after a failed refit.
 - Check pandas row alignment before resampling in supervised grouper
   and categorical Pliable stability reports.
 - Omit unused spline missingness flags from Gaussian grouping while keeping
@@ -68,8 +75,15 @@ per group, or share selected slopes and curves across categories. See the
   mixtures of text and numeric segment labels.
 - Use `save_model` for fitted spline transformations. The version-1 scoring
   dictionary and SQL exporter cannot represent spline bases.
+- Load saved joblib models in their original environment. Cross-version
+  compatibility is not guaranteed. Deployment bundles check package and
+  dependency versions by default. Before replacing a deployed model,
+  compare predictions on representative inputs, including rare categories
+  and supported fallbacks.
 
 ## 0.3.3
+
+20 December 2026 · [PyPI](https://pypi.org/project/structured-linear/0.3.3/)
 
 - Preserve the target array device for fitted class labels when `Pliable`
   handles binary classification with mixed Array API backends. Predictions
@@ -77,12 +91,13 @@ per group, or share selected slopes and curves across categories. See the
 
 ## 0.3.2
 
+19 December 2026 · [PyPI](https://pypi.org/project/structured-linear/0.3.2/)
+
 - Allow automatic estimators to tune shared settings by their usual parameter
   names in scikit-learn parameter grids.
 - Add category and merge tables for fitted groupers, plus a worked example
   covering training, tuning, unseen categories and deployment.
 - Document AI assistance and the scope of human review.
-
 - Add one PascalCase entry point per model family with automatic task
   detection and an explicit task override. Existing estimator class imports remain available.
 - Give response-profile grouping the same task names and automatic detection
@@ -93,6 +108,8 @@ per group, or share selected slopes and curves across categories. See the
 
 ## 0.3.1
 
+19 December 2026 · [PyPI](https://pypi.org/project/structured-linear/0.3.1/)
+
 - Support NumPy string targets with Array API feature arrays in
   `PliableClassifier`. Class labels stay in NumPy and scores and
   probabilities stay on the feature device.
@@ -100,6 +117,8 @@ per group, or share selected slopes and curves across categories. See the
   references in the README.
 
 ## 0.3.0
+
+19 December 2026 · [PyPI](https://pypi.org/project/structured-linear/0.3.0/)
 
 - Add slopes-only and intercepts-only penalty modes to category-fusion
   regression and binary classification. Full-equation fusion remains the
@@ -121,10 +140,14 @@ per group, or share selected slopes and curves across categories. See the
 
 ## 0.2.0
 
+26 November 2026 · [PyPI](https://pypi.org/project/structured-linear/0.2.0/)
+
 - Add category-fusion regression and binary classification, with learned
   category groups, effect tables, regularization paths, and a German Credit benchmark.
 - Add prediction contributions for all eight estimators and fitted effect
   tables for data-shared lasso.
+- Build sparse scorecard matrices directly and avoid unnecessary copies
+  of weighted rows and segment predictors.
 - Support native Array API numerical kernels across all four estimator
   families. PyTorch fit, prediction, and grid-search checks passed on CUDA
   in float32 and float64 and on Apple Silicon MPS in float32.
@@ -133,3 +156,13 @@ per group, or share selected slopes and curves across categories. See the
 - Export fitted scoring equations as dictionaries and SQL. Document
   fitted pipeline persistence with joblib.
 - Require Python 3.11 or newer. The scikit-learn minimum remains 1.6.
+
+## 0.1.0
+
+22 November 2026 · [PyPI](https://pypi.org/project/structured-linear/0.1.0/)
+
+- Introduce six scikit-learn estimators for regression and binary
+  classification, all with sample weights.
+- Use pliable lasso to vary predictor effects with modifiers, fused
+  scorecards to share scores across neighboring bins, and data-shared
+  lasso to fit a common equation with segment-specific deviations.
