@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Use the native logistic regularization parameter in `ConditionalEffectGrouper`
+  on scikit-learn 1.10 and later. This avoids the deprecation warning for
+  `C` and preserves the same penalty on older versions.
+
 ## 0.4.0
 
 This release adds two ways to work with categories. Fit a separate model

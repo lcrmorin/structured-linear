@@ -1,6 +1,7 @@
 """Category grouping by distances between regularized pilot equations."""
 
 import warnings
+from inspect import signature
 from numbers import Real
 
 import numpy as np
@@ -15,10 +16,14 @@ from ._report import grouping_result
 from ._transformers import _CategoryGrouper
 from ._validation import grouping_inputs, validate_group_count
 
+_LOGISTIC_HAS_ALPHA = "alpha" in signature(LogisticRegression).parameters
+
 
 def _pilot(x, y, task, alpha):
     if task == "classification":
-        model = LogisticRegression(C=1 / alpha, max_iter=500, tol=1e-8)
+        # scikit-learn 1.10 introduced alpha and deprecated its reciprocal C.
+        penalty = {"alpha": alpha} if _LOGISTIC_HAS_ALPHA else {"C": 1 / alpha}
+        model = LogisticRegression(**penalty, max_iter=500, tol=1e-8)
         with warnings.catch_warnings():
             warnings.simplefilter("error", ConvergenceWarning)
             try:
@@ -133,8 +138,8 @@ def group_conditional_effects(
     """Learn a group map from linear or binary logistic pilot predictions.
 
     Standardize finite predictors on the full training sample. Fit one ridge
-    pilot per category with unpenalized intercept and slope penalty alpha
-    (logistic C=1/alpha). Compare predictions on the same training predictors
+    or logistic pilot per category with unpenalized intercept and slope
+    penalty alpha. Compare predictions on the same training predictors
     for every category, on the logit scale for classification. Mode "full"
     compares complete equations, "slopes" removes each equation's mean score,
     and "intercepts" compares scores only at the common anchor (default zero

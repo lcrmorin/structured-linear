@@ -63,8 +63,10 @@ and the [agglomerative information bottleneck](https://proceedings.neurips.cc/pa
 
 `ConditionalEffectGrouper` fits one ridge or binary logistic pilot per
 category. Numeric inputs must be finite. Predictors use a single training
-mean and scale across all categories. Positive `alpha` is the ridge
-strength for regression and gives `C=1/alpha` for logistic regression.
+mean and scale across all categories. A larger positive `alpha` shrinks
+the slopes more strongly in both tasks. The intercept stays unpenalized.
+For logistic regression the grouper passes `alpha` directly when supported
+and uses the equivalent `C=1/alpha` on older scikit-learn versions.
 Binary classification accepts two labels, including strings. As in response
 profiles, the second sorted label is the event. Use `task="auto"`, or
 choose `"classification"` or `"regression"` explicitly.
