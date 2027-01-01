@@ -11,7 +11,7 @@ so the workflow fits in a short example. These results describe the simulation.
 Install the plotting extra and pandas, then run the Python blocks in order.
 
 ```bash
-python -m pip install "structured-linear[plot]==0.5.0" pandas
+python -m pip install "structured-linear[plot]==0.5.1" pandas
 ```
 
 ## Simulate accounts

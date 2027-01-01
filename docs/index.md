@@ -9,7 +9,7 @@ Structured Linear fits interpretable regression and binary classification
 models with the scikit-learn interface. Use a grouper to learn a reusable
 category map, or let a model learn different groups for each predictor.
 
-[Install 0.5.0 and fit your first model](getting-started.md)
+[Install 0.5.1 and fit your first model](getting-started.md)
 
 ## AI assistance and review status
 
@@ -28,7 +28,8 @@ on your own data before relying on it for consequential decisions.
 | [Response-profile grouping](groupers.md#response-profiles) | You need a map based on outcome profiles in common predictor cells | `ResponseProfileGrouper` |
 
 [Group several sector effects together or learn joint numeric bins](multivariate.md)
-with `JointGroups` and `MultivariateBinner`.
+with `JointGroups` and `MultivariateBinner`. With `JointGroups`, you can require [minimum rows and events](multivariate.md#minimum-rows-and-events)
+in each group.
 
 ## Models
 

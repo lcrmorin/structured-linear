@@ -55,6 +55,9 @@ regression and the fraction of `classes_[1]` for classification.
 Classification rows also include `events`, `non_events` and
 `single_class`. Check both class counts before comparing rare outcomes.
 A group can contain many rows but too few events for a precise estimate.
+For a joint slope map, use [minimum rows and events](multivariate.md#minimum-rows-and-events)
+to constrain training support. Check the observed counts again on later
+rows and on intersections of different maps.
 
 To count distinct companies without keeping their IDs in the fitted model,
 supply both training labels and IDs for the positive-weight rows, in the

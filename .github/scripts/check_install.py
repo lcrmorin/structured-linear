@@ -123,6 +123,19 @@ def check_model_selection():
     binary = sl.Pliable(category_feature=1).fit(X * 2, labels)
     assert sl.separation_diagnostics(binary, X * 2, labels)["status"] == "overlap"
 
+    supported = sl.Pliable(
+        category_feature=2,
+        slope_groups={
+            (0, 1): sl.JointGroups(
+                2, min_group_size=20, min_group_fraction=0.25, min_group_events=10
+            )
+        },
+    ).fit(rows * 2, labels)
+    support = supported.slope_reports_[0]["support"]
+    assert support["min_group_size"] == 26
+    assert min(support["counts"]) >= 26 and min(support["events"]) >= 10
+    assert sum(support["events"]) == sum(labels)
+
 
 if __name__ == "__main__":
     assert version("structured-linear") == sl.__version__ == sys.argv[1]

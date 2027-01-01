@@ -1,5 +1,14 @@
 # Version history
 
+## 0.5.1
+
+1 January 2027 · [PyPI](https://pypi.org/project/structured-linear/0.5.1/)
+
+- Set minimum training counts, fractions and binary event counts in
+  `JointGroups` with `min_group_size`, `min_group_fraction` and
+  `min_group_events`. Inspect the final group sizes, event counts and
+  number of rows reassigned in the support report.
+
 ## 0.5.0
 
 1 January 2027 · [PyPI](https://pypi.org/project/structured-linear/0.5.0/)
