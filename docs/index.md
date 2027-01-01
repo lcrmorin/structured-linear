@@ -9,7 +9,7 @@ Structured Linear fits interpretable regression and binary classification
 models with the scikit-learn interface. Use a grouper to learn a reusable
 category map, or let a model learn different groups for each predictor.
 
-[Install 0.4.1 and fit your first model](getting-started.md) · [Upgrade from 0.3.3](getting-started.md#upgrading-from-033)
+[Install 0.4.1 and fit your first model](getting-started.md)
 
 ## AI assistance and review status
 
@@ -46,8 +46,9 @@ models on French company accounts, including AUC and calibration.
 
 The [API reference](api.md) lists parameters and fitted attributes.
 The [estimator guide](estimators.md) compares input formats and preprocessing.
-The [benchmark](benchmark.md) shows where the models helped and where a
-conventional baseline did just as well.
+The [benchmarks](benchmark.md) compare classifiers on German Credit and
+simulated data. The [BODACC case study](benchmark.md#french-corporate-insolvency-bodacc)
+compares shared and grouped curves on French company accounts.
 
 ## Inspect and compare fits
 

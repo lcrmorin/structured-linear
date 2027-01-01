@@ -68,8 +68,6 @@ python -m pip install "structured-linear==0.4.1"
 
 For charts and the DataFrame examples, run
 `python -m pip install "structured-linear[plot]==0.4.1" pandas`.
-See [upgrading from 0.3.3](https://lcrmorin.github.io/structured-linear/getting-started/#upgrading-from-033)
-for changes to task detection, saved models and SQL export.
 
 ## Fit a model
 
@@ -139,7 +137,8 @@ For cross-validation, fit scaling or binning inside each training fold. Pliable 
 - [Data-shared lasso on German Credit](https://lcrmorin.github.io/structured-linear/data-shared-example/)
 - [Fused scorecard walkthrough](https://lcrmorin.github.io/structured-linear/fused-example/)
 - [Category fusion guide](https://lcrmorin.github.io/structured-linear/category-fusion/)
-- [Classifier benchmark](https://lcrmorin.github.io/structured-linear/benchmark/)
+- [Classifier benchmarks and retrospective BODACC comparison](https://lcrmorin.github.io/structured-linear/benchmark/)
+- [Version history](https://lcrmorin.github.io/structured-linear/versions/)
 
 ## When not to use it
 

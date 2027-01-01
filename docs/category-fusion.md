@@ -15,24 +15,36 @@ for the shared regression and classification formulas.
 The penalty measures how far apart the equations are by comparing their
 intercepts and slopes. A stronger penalty favors fewer distinct equations.
 
-For full fusion, with segment vectors $b_g$, augmented predictor rows $z_i=(1,x_i)$, and
-normalized sample weights $w_i$, the objective is
+Write the coefficients for category $g$ as $b_g=(a_g,\beta_g)$, with
+intercept $a_g$ and slopes $\beta_g$. Let $z_i=(1,x_i)$ and let $w_i$
+be normalized sample weights. All three modes minimize
 
 $$
 \sum_i w_i\,\ell(y_i,z_i^\top b_{g_i})
-+ \alpha\sum_{g<h}\lVert b_g-b_h\rVert_2.
++ \alpha\sum_{g<h}\lVert P_m(b_g-b_h)\rVert_2.
 $$
+
+The selector $P_m$ determines which differences incur a penalty.
+
+| `fusion_mode` | $P_m b_g$ | What can still differ after fusion? |
+| --- | --- | --- |
+| `"full"` (default) | $(a_g,\beta_g)$ | Neither intercept nor slopes |
+| `"slopes"` | $\beta_g$ | Each category retains its intercept |
+| `"intercepts"` | $a_g$ | Each category retains its slopes |
+
+For example, $1+2x$ and $4+2x$ incur zero slopes-only penalty.
+Their full and intercept-only penalties are both $3\alpha$.
+The [grouper guide](groupers.md#which-pair-merges-first) illustrates
+how the same choice changes a merge **before** fitting a downstream model.
+Category fusion estimates the coefficients and penalizes their differences
+in a single fit.
 
 `CategoryFusionRegressor` uses half squared error.
 `CategoryFusionClassifier` uses binary logistic loss.
-The default, `fusion_mode="full"`, penalizes differences in both intercepts
-and slopes. Use `fusion_mode="slopes"` to fuse slopes while retaining
-category-specific intercepts, or `fusion_mode="intercepts"` to fuse
-intercepts while retaining category-specific slopes. The intercept is the
-fitted score at zero for all numeric predictors. To compare intercepts at a
-different reference, center the predictors at that same reference across all
-categories. Scale predictors consistently if their coefficients should
-contribute similarly to the penalty.
+The intercept is the fitted score at zero for all numeric predictors.
+To compare intercepts at a different reference, center the predictors at
+that same reference across all categories. Scale predictors consistently
+if their coefficients should contribute similarly to the penalty.
 
 ```python
 import numpy as np

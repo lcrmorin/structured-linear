@@ -43,6 +43,14 @@ comparison never joins or drops rows.
   squared error. Both are in outcome units.
 
 Each difference is the candidate's score minus the reference score.
+For log loss, let $\ell_i(p)$ denote the loss on row $i$. On matched
+predictions $p_i$ and reference predictions $r_i$, the comparison is
+
+$$
+\Delta L=\frac{1}{n}\sum_{i=1}^{n}
+\left[\ell_i(p_i)-\ell_i(r_i)\right].
+$$
+
 A negative log loss difference favors the candidate. With `n_resamples`
 above zero, all models use the same bootstrap draws. Set `groups=entity_ids`
 to draw whole entities and keep all their observations together. Each
@@ -113,6 +121,16 @@ estimates return `None` with one observed class. A constant score, separation
 or a failed slope fit leaves the slope undefined. Inspect the event counts
 before interpreting small groups. The eight rows above illustrate the API
 and are too few for reliable inference.
+
+### Two ways calibration can fail
+
+![A negative intercept puts the curve below the diagonal. A slope of 0.55 puts low predictions above the diagonal and high predictions below it.](calibration-shapes.png)
+
+These are illustrative curves from the two equations above. On the left,
+a predicted 50% corresponds to an event probability of about 33%.
+On the right, a prediction of 50% is correct, but 90% corresponds to
+about 77%. Both curves preserve the ordering of predictions. AUC alone
+cannot detect either problem.
 
 ## Monitor a new sample
 

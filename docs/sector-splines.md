@@ -10,6 +10,11 @@ AUC and lowest log loss. Sector groups changed the estimated effect of
 turnover, with little change in overall performance. All three models
 overestimated the opening rate.
 
+This [retrospective comparison](benchmark.md#french-corporate-insolvency-bodacc)
+used a development build of `Pliable` with spline columns prepared
+before fitting. The [Python example](#fit-the-selective-model-in-python)
+shows the current integrated `Spline` interface for the same design.
+
 ## Three ways to share curves
 
 Each `Pliable` model uses the same four accounting variables. Every
@@ -33,7 +38,8 @@ fitted models as fixed.
 The selective model puts construction (F) and real estate (L) together
 for turnover. For financial autonomy they split, with construction joining
 transport (H) in G2 and real estate in G1. The two maps produce eight
-combinations. Group labels apply within each variable.
+combinations. [See the crossed map](group-diagnostics.md#crossed-groups).
+Group labels apply within each variable.
 
 | Variable | Group | NAF sections | Training companies | Openings |
 | --- | --- | --- | ---: | ---: |

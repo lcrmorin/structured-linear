@@ -6,9 +6,12 @@ a map using outcomes.
 
 The fitted groupers expose a dictionary from original labels to integer group
 IDs in `category_map_`. Learn the map on training rows and reuse it for the
-downstream model. Keep the
-original labels when some coefficients will remain category-specific. The
-examples below use the last column of `X_train` for the category labels.
+downstream model. Keep the original labels when some coefficients will
+remain category-specific. The examples below use the last column of
+`X_train` for the category labels.
+
+[Compare the three sharing modes visually](#which-pair-merges-first) or
+[learn a map inside a pipeline](#learn-the-map-inside-a-pipeline).
 
 ```python
 from structured_linear import GaussianCategoryGrouper, ResponseProfileGrouper
@@ -19,6 +22,8 @@ slope_groups = gaussian.category_map_
 response_groups = profiles.category_map_
 ```
 
+## Gaussian regression
+
 `GaussianCategoryGrouper` estimates one linear equation per category. It merges groups
 by the increase in squared error from sharing the selected coefficients.
 Choose `mode="full"`, `"slopes"`, or `"intercepts"`. Set `n_groups` to use a
@@ -27,12 +32,65 @@ For intercept sharing, `anchor` sets the common predictor reference and
 defaults to zero. A category needs enough predictor variation to identify
 its linear equation.
 
+Let $S(G)$ be the minimum residual sum of squares for the rows in group
+$G$ when only the selected coefficients must agree. For example, in
+`mode="slopes"`, each original category keeps its own intercept. At each
+step the grouper selects the smallest increase
+
+$$
+\Delta(A,B)=S(A\cup B)-S(A)-S(B).
+$$
+
+For a fixed number of predictors $p$ and $C$ original categories, sharing
+$q$ coefficients within each of $K$ groups leaves $C(p+1-q)+Kq$ free
+coefficients. The automatic rule minimizes
+
+$$
+\mathrm{BIC}(K)=n\log\!\left(\frac{\mathrm{SSE}_K}{n}\right)
++ [C(p+1-q)+Kq]\log n
+$$
+
+over the visited partitions. Here $n$ counts training rows. The computation
+floors the residual variance for an exact fit. With four categories, two
+predictors and two groups, sharing both slopes leaves eight coefficients,
+while sharing entire equations leaves six.
+
+## Response profiles
+
 `ResponseProfileGrouper` learns common predictor cells from training features
 and compares category means or event rates across those cells. The default
 `mode="full"` compares response levels. Use `mode="offset"` to allow a
 category-specific level shift, on the logit scale for binary targets. The
 requested `n_groups` must be reachable through merges with sufficient cell
 overlap.
+
+### How much does a merge cost?
+
+For full regression profiles, let $n_{Ak}$ and $\mu_{Ak}$ be the count
+and response mean for group $A$ in cell $k$. Over cells observed in both
+groups, the extra squared error is
+
+$$
+\Delta(A,B)=\sum_k
+\frac{n_{Ak}n_{Bk}}{n_{Ak}+n_{Bk}}(\mu_{Ak}-\mu_{Bk})^2.
+$$
+
+For a binary response, each occupied original category–cell pair with
+$e$ events in $n$ rows contributes mass $w=n+1$ and smoothed rate
+$p=(e+1/2)/w$. Merging adds the masses and smoothed event counts. With $\bar p_k$
+the mass-weighted pooled rate and $D$ the Bernoulli KL divergence, the
+increase in log loss is
+
+$$
+\Delta(A,B)=\sum_k\sum_{G\in\{A,B\}} w_{Gk}\,
+D(p_{Gk}\,\Vert\,\bar p_k).
+$$
+
+The [overlap rule](#inspect-an-overlap-stop) checks raw counts to decide
+whether a merge is allowed. Once allowed, the full cost uses every cell
+observed on both sides. In `mode="offset"` the grouper instead compares
+profile shapes after fitting a separate level per category, using weighted
+squared differences in means or smoothed log odds.
 
 ### Choose the response-profile task
 
@@ -88,12 +146,40 @@ print(grouper.grouping_report_["pilots"])
 | `"slopes"` | Same distance after subtracting each pilot's mean score |
 | `"intercepts"` | Squared difference between scores at `anchor`, zero in original units by default |
 
-For binary outcomes the score is log odds. Given two clusters with training
-counts $n_A,n_B$, the merge cost is the distance between their average
-profiles times $n_A n_B/(n_A+n_B)$. Cluster profiles are weighted by
-category counts. The greedy path keeps the pilot equations fixed and stops
-at `n_groups`. This method can extrapolate when categories occupy different
-predictor ranges. It has no overlap constraint. Use response profiles if
+### Which pair merges first?
+
+Suppose four equally frequent categories have the following pilot scores
+on equally frequent predictor values $x=-1,0,1$. For binary outcomes these
+scores are log odds.
+
+$$
+s_A(x)=x,\quad s_B(x)=x+2,\quad s_C(x)=-x,\quad s_D(x)=(1+x)/2.
+$$
+
+![Full scores put A closest to D. Centering aligns A with B. At zero A and C have the same score.](grouping-modes.png)
+
+The **full** comparison picks A and D. Their squared differences average
+$(1+0.25+0)/3\approx 0.417$. **Slopes** picks A and B because centering removes
+the constant gap of two. **Intercepts** picks A and C because the two
+lines meet at the anchor $x=0$. Changing the anchor can change that pair.
+
+For a group $G$, average its pilot scores using the training count of each
+category. Let $u_G$ be that profile over all training rows, its centered
+version, or its single value at the anchor. With $m$ entries in the profile,
+the count-weighted Ward merge cost is
+
+$$
+\Delta(A,B)=\frac{n_A n_B}{n_A+n_B}
+\frac{1}{m}\sum_{i=1}^{m}(u_{Ai}-u_{Bi})^2.
+$$
+
+The figure shows the squared distance before weighting. Equal counts
+give every pair the same multiplier at the first step. Later merges
+update the averages and counts while keeping the fitted pilots fixed.
+The path stops at `n_groups`.
+
+Pilot scores can extrapolate when categories occupy different predictor
+ranges. It has no overlap constraint. Use response profiles if
 you need an explicit shared-cell check.
 
 Check `grouping_report_["pilots"]` for the intercept at the anchor, original-unit
