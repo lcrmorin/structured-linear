@@ -108,6 +108,15 @@ Use `--german-credit-archive /path/to/archive.zip` to run offline.
 exploratory comparison covers 219,402 test companies with 1,350 recorded
 openings. The differences in ranking were small.
 
+The results below use all 20 sector levels. A separate
+[model selection comparison](model-selection.md#bodacc-first-filings)
+pools small levels before fitting, adds a linear reference and compares
+AIC, AICc, BIC and effective degrees of freedom. The
+[six expanding time folds](model-selection.md#expanding-time-folds)
+compare these four models with two consensus alternatives on 31,747
+other first filings drawn from the original training role. Shared
+splines led on combined log loss and AUC in that comparison.
+
 ### Which curves vary by sector?
 
 The models use turnover, liquidity, operating surplus (EBE) margin and

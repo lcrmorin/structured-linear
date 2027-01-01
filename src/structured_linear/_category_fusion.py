@@ -13,7 +13,7 @@ from sklearn.utils.validation import check_is_fitted, validate_data
 from ._category_fusion_solver import _solve_category_fusion
 from ._pliable import _array_api_features, _array_api_input, _array_api_weights, _host_input
 from ._solver import _namespace, _sigmoid
-from ._model_tools import _PenaltyTools, _report
+from ._model_tools import _PenaltyTools, _record_training, _report
 from ._validation import (
     _BinaryClassifier,
     _binary_target,
@@ -263,6 +263,7 @@ class CategoryFusionRegressor(RegressorMixin, _CategoryFusion):
         Number of input columns seen during fit.
     """
 
+    @_record_training
     def fit(self, X, y, sample_weight=None):
         return self._fit(X, y, sample_weight, logistic=False)
 
@@ -310,6 +311,7 @@ class CategoryFusionClassifier(_BinaryClassifier, _CategoryFusion):
         Class labels in probability-column order.
     """
 
+    @_record_training
     def fit(self, X, y, sample_weight=None):
         return self._fit(X, y, sample_weight, logistic=True)
 

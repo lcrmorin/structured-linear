@@ -9,7 +9,7 @@ Structured Linear fits interpretable regression and binary classification
 models with the scikit-learn interface. Use a grouper to learn a reusable
 category map, or let a model learn different groups for each predictor.
 
-[Install 0.4.1 and fit your first model](getting-started.md)
+[Install 0.5.0 and fit your first model](getting-started.md)
 
 ## AI assistance and review status
 
@@ -24,10 +24,11 @@ on your own data before relying on it for consequential decisions.
 | --- | --- | --- |
 | [Conditional effect grouping](groupers.md#conditional-effects) | Compare regularized regression or logit predictions on common predictor values | `ConditionalEffectGrouper` |
 | [Fixed grouping](reusing-groups.md) | Reuse a known partition without a target | `FixedGrouper` |
-| [Gaussian category grouping](groupers.md) | You need a map based on shared linear effects before fitting a predictor | `GaussianCategoryGrouper` |
-| [Response-profile grouping](groupers.md) | You need a map based on outcome profiles in common predictor cells | `ResponseProfileGrouper` |
+| [Gaussian category grouping](groupers.md#gaussian-regression) | You need a map based on shared linear effects before fitting a predictor | `GaussianCategoryGrouper` |
+| [Response-profile grouping](groupers.md#response-profiles) | You need a map based on outcome profiles in common predictor cells | `ResponseProfileGrouper` |
 
-[Worked grouping pipeline](grouping-pipeline-example.md)
+[Group several sector effects together or learn joint numeric bins](multivariate.md)
+with `JointGroups` and `MultivariateBinner`.
 
 ## Models
 
@@ -39,38 +40,38 @@ on your own data before relying on it for consequential decisions.
 | [Data-shared lasso](data-shared.md) | Segments mostly behave alike but may need different slopes | `DataSharedLasso()` |
 | [Category fusion](category-fusion.md) | Unordered categories can share full equations or selected effects | `CategoryFusion()` |
 
-[Which accounting curves vary by sector?](sector-splines.md)
-See how construction shares its turnover curve with real estate and its
-financial autonomy curve with transport. The example compares three
-models on French company accounts, including AUC and calibration.
-
-The [API reference](api.md) lists parameters and fitted attributes.
 The [estimator guide](estimators.md) compares input formats and preprocessing.
-The [benchmarks](benchmark.md) compare classifiers on German Credit and
-simulated data. The [BODACC case study](benchmark.md#french-corporate-insolvency-bodacc)
-compares shared and grouped curves on French company accounts.
+The [API reference](api.md) lists parameters and fitted attributes.
 
-## Inspect and compare fits
+<a id="inspect-and-compare-fits"></a>
+<a id="explain-or-deploy-a-fit"></a>
 
-[Compare three sector models on simulated accounts](sector-workflow.md).
-Choose penalties on validation rows, then inspect group membership,
-curve support and calibration on the same test sample.
+## Tools
 
-- [Model summaries and penalty paths](model-tools.md)
-- [Group support and stability](group-diagnostics.md)
-- [Paired comparisons, calibration and monitoring](evaluation.md)
-- [Fixed groups and saving multiple maps](reusing-groups.md)
+- [Inspect model summaries and penalty paths](model-tools.md) or [explain a prediction](estimators.md#explain-individual-predictions).
+- [Select a model](model-selection.md) with cross-validation, stability and effective degrees of freedom.
+- [Learn consensus groups](pliable.md#consensus-grouping) and [diagnose logistic separation](model-selection.md#diagnose-separation).
+- [Check group support and stability](group-diagnostics.md) across categories and predictors.
+- [Compare predictions](evaluation.md) on the same rows and check calibration.
+- [Reuse category maps](reusing-groups.md) for one or more predictors.
+- [Save and export](model-export.md) fitted pipelines, category maps and SQL scoring equations.
 
-## Explain or deploy a fit
+## Examples and benchmarks
 
-- Use the [estimator guide](estimators.md#explain-individual-predictions) to inspect fitted effects and explain a prediction.
-- Use the [save and export guide](model-export.md) to choose between a fitted Python pipeline, a standalone category map, or scoring equations for SQL.
+| Task | Worked examples and results |
+| --- | --- |
+| Check sector grouping over time | [Six expanding folds on BODACC first filings](model-selection.md#expanding-time-folds) |
+| Learn groups inside each training fold | [Train and deploy a grouping pipeline](grouping-pipeline-example.md) |
+| Explore how penalties change a fit | [Merge scorecard bins](fused-example.md) or [trace conditional slopes](real-data-example.md) |
+| Compare classifiers with ridge logistic regression | [German Credit and simulated data](benchmark.md#ridge-versus-three-structured-classifiers) |
+| Decide whether loan purposes need separate equations | [Shared and separate slopes](data-shared-example.md) and [category fusion](benchmark.md#category-fusion-on-german-credit) |
+| Decide which sector curves to share | [Run the simulation](sector-workflow.md), [inspect French sector curves](sector-splines.md) or [compare the BODACC results](benchmark.md#french-corporate-insolvency-bodacc) |
 
 ## When not to use it
 
 Use ordinary linear or logistic regression when one equation is enough.
-The [German Credit comparison](benchmark.md) found no clear predictive
-advantage over simpler models.
+On German Credit, the structured classifiers showed no clear predictive
+advantage over ridge logistic regression.
 
 ## Hardware compatibility
 

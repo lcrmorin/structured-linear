@@ -15,6 +15,12 @@ used a development build of `Pliable` with spline columns prepared
 before fitting. The [Python example](#fit-the-selective-model-in-python)
 shows the current integrated `Spline` interface for the same design.
 
+For a sensitivity that pools small levels, see
+[model selection on BODACC](model-selection.md#bodacc-first-filings).
+That comparison estimates how much flexibility remains after shrinkage.
+The [six-month comparison](model-selection.md#expanding-time-folds)
+checks whether consensus grouping makes the sector maps more stable.
+
 ## Three ways to share curves
 
 Each `Pliable` model uses the same four accounting variables. Every

@@ -125,6 +125,91 @@ def segmentation():
     save(fig, "segmentation-lines")
 
 
+def multivariate():
+    """Trace both multivariate examples back to their documented tables."""
+    data = list(table_rows("multivariate.md", "| Weights | Autonomy limit |"))
+    fig, (left, right) = plt.subplots(
+        1, 2, layout="constrained", figsize=(10, 3.65), width_ratios=(1, 1.15)
+    )
+    pairs = [row[2].split(", ") for row in data]
+    labels = [
+        f"{w}  " + ("" if cap == "None" else f"·  limit {cap}") for w, cap, *_ in data
+    ]
+    cells = [
+        [next(pair for pair in groups if c in pair) for c in "ABCD"] for groups in pairs
+    ]
+    matrix(
+        left,
+        cells,
+        np.array([[float("A" in pair) for pair in row] for row in cells]),
+        list("ABCD"),
+        labels,
+    )
+    left.set_title("Sectors sharing both slopes", loc="left")
+    left.set_xlabel("Weights for turnover and autonomy", labelpad=10)
+    y = np.arange(len(data))
+    costs = np.array([row[-2:] for row in data], float)
+    for i, (name, color) in enumerate([("Turnover", TEAL), ("Autonomy", ORANGE)]):
+        right.barh(y, costs[:, i], height=0.56, color=color, label=name)
+    for i, cost in enumerate(costs.sum(axis=1)):
+        right.text(cost + 0.02, i, f"{cost:.2f}", va="center", color=INK)
+    right.set(
+        yticks=[],
+        xticks=[0, 0.25, 0.5, 0.75],
+        xlim=(0, 0.94),
+        ylim=(len(data) - 0.5, -0.5),
+        xlabel="Weighted fraction of variation lost",
+    )
+    right.legend(
+        ncol=2,
+        loc="lower left",
+        bbox_to_anchor=(0, 0.98),
+        fontsize=10,
+        frameon=False,
+        handlelength=1,
+        columnspacing=1.3,
+    )
+    right.set_title("Cost by variable", loc="left", pad=34)
+    right.grid(axis="x", color=GRID)
+    right.set_axisbelow(True)
+    save(fig, "joint-groups")
+
+    rows = list(table_rows("multivariate.md", "| Bin | Autonomy |"))
+    assert [r[1:3] for r in rows] == [
+        ["≤ 2.5", "≤ 3.5"],
+        ["≤ 2.5", "> 3.5"],
+        ["> 2.5", "Any"],
+    ]
+    fig, ax = plt.subplots(figsize=(7.8, 4.2), layout="constrained")
+    regions = [(0.5, 3.5, 0.5, 2.5), (3.5, 6.5, 0.5, 2.5), (0.5, 6.5, 2.5, 6.5)]
+    for (x0, x1, y0, y1), color, row in zip(regions, [ORANGE, BLUE, TEAL], rows):
+        assert (x1 - x0) * (y1 - y0) == int(row[3])
+        ax.fill_between([x0, x1], y0, y1, color=color, alpha=0.12, lw=0)
+        ax.text(
+            (x0 + x1) / 2,
+            (y0 + y1) / 2,
+            f"Bin {row[0]}  ·  mean {row[4]}\n{row[3]} rows",
+            color=color,
+            weight="bold",
+            ha="center",
+            va="center",
+            linespacing=1.6,
+        )
+    ax.axhline(2.5, color=INK, lw=1.4)
+    ax.plot([3.5, 3.5], [0.5, 2.5], color=INK, lw=1.4)
+    ax.set(
+        xlim=(0.5, 6.5),
+        ylim=(0.5, 6.5),
+        xticks=range(1, 7),
+        yticks=range(1, 7),
+        xlabel="Turnover",
+        ylabel="Autonomy",
+    )
+    ax.set_title("Only low-autonomy firms split by turnover", loc="left")
+    ax.tick_params(length=0, pad=6)
+    save(fig, "numeric-bins")
+
+
 def crossed_maps():
     maps = {"Turnover": {}, "Financial autonomy": {}}
     for variable, group, labels, *_ in table_rows(
@@ -239,6 +324,111 @@ def opening_rates():
     save(fig, "bodacc-opening-rates")
 
 
+def selection_complexity():
+    """Compare refit ranks and penalized local traces without loading any rows."""
+    rows = list(table_rows("model-selection.md", "| Equation | Rank | Fitted EDF |"))
+    names = [row[0] for row in rows]
+    ranks = np.array([int(row[1]) for row in rows])
+    local = np.array([float(row[2]) for row in rows])
+    assert len(rows) == 4 and np.all((0 <= local) & (local <= ranks))
+    positions = np.arange(len(names))[::-1]
+    fig, ax = plt.subplots(figsize=(8, 3.35), layout="constrained")
+    ax.barh(
+        positions,
+        ranks,
+        height=0.56,
+        color="#dce8f4",
+        label="Refit rank",
+        edgecolor="#afc7dc",
+        linewidth=0.8,
+    )
+    ax.barh(positions, local, height=0.28, color=TEAL, label="Local fitted EDF")
+    for pos, rank, edf in zip(positions, ranks, local):
+        ax.text(rank + 1.3, pos, str(rank), color=INK, va="center", weight="bold")
+        ax.text(
+            edf - 1.0,
+            pos,
+            f"{edf:.2f}",
+            va="center",
+            ha="right",
+            color="white",
+            fontsize=9,
+            weight="bold",
+        )
+    ax.set_yticks(positions, names)
+    ax.set_xlim(0, 1.1 * ranks.max())
+    ax.set_xlabel("Degrees of freedom for the mean response")
+    ax.grid(axis="x", color=GRID)
+    ax.tick_params(axis="both", length=0, pad=6)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1), frameon=False, ncol=2)
+    save(fig, "bodacc-model-complexity")
+
+
+def consensus_votes():
+    """Count co-membership in the three example maps, ignoring label values."""
+    codes = np.array([[0, 0, 1, 1], [7, 7, 3, 3], [0, 1, 0, 1]])
+    counts = np.sum(codes[:, :, None] == codes[:, None, :], axis=0)
+    names = list("ABCD")
+    fig, axes = plt.subplots(1, 2, figsize=(8.7, 3.2), layout="constrained")
+    matrix(axes[0], codes.T, (codes != codes[:, [0]]).T.astype(float),
+           ["Map 1", "Map 2", "Map 3"], names)
+    votes = np.array([[f"{n}/3" for n in row] for row in counts])
+    np.fill_diagonal(votes, "–")
+    matrix(axes[1], votes, counts / len(codes), names, names)
+    for ax, title in zip(axes, ["Group labels in each map", "Fraction of maps together"]):
+        ax.set_title(title, color=INK)
+        ax.tick_params(which="minor", length=0)
+    for text in axes[1].texts:
+        if text.get_text() == "2/3":
+            text.set_color(INK)
+    for i in [0, 2]:
+        axes[1].add_patch(plt.Rectangle(
+            (i - 0.47, i - 0.47), 1.94, 1.94, fill=False, lw=2.2, ec=ORANGE, zorder=5
+        ))
+    save(fig, "consensus-votes")
+
+
+def consensus_comparison():
+    """Read the reviewed paired differences and four cross-month ARIs."""
+    scores = list(table_rows("model-selection.md", "| Month | Two varying variables |"))
+    ari = list(table_rows("model-selection.md", "| Variable | Single pass | Consensus |"))
+    assert len(scores) == 6 and len(ari) == 4
+    fig, (left, right) = plt.subplots(
+        1, 2, figsize=(10, 3.9), width_ratios=(1.2, 1), layout="constrained"
+    )
+    left.axhline(0, color=INK, linewidth=1)
+    x = np.arange(len(scores))
+    for j, (name, color) in enumerate([("Two variables", BLUE), ("Four variables", ORANGE)]):
+        values = [float(row[j+1]) * 1000 for row in scores]
+        left.bar(x + (j-0.5)*0.38, values, width=0.36, color=color, label=name)
+    left.set_xticks(x, [row[0][:3] for row in scores])
+    left.set_ylabel("Change in log loss × 1,000")
+    left.set_title("Does consensus reduce loss?", color=INK)
+    left.legend(loc="upper center", bbox_to_anchor=(0.5,-0.09), ncol=2,
+                fontsize=10, frameon=False)
+    y = np.arange(len(ari))[::-1]
+    direct, consensus = np.array([[float(r[1]),float(r[2])] for r in ari]).T
+    right.hlines(y, direct, consensus, color="#a6b8bf", linewidth=2.5)
+    right.scatter(direct, y, marker="o", s=72, edgecolors=INK, color="white",
+                  label="Single pass", zorder=3)
+    right.scatter(consensus, y, marker="D", s=56, color=TEAL,
+                  label="Consensus", zorder=4)
+    right.set_yticks(y, [r[0] for r in ari])
+    right.set_ylim(-0.5, len(y)-0.5)
+    right.set_xlim(min(0, np.min([direct,consensus]) - 0.04),
+                   max(0.5, np.max([direct,consensus]) + 0.04))
+    right.set_title("Do NAF groups agree over time?", color=INK)
+    right.set_xlabel("Mean adjusted Rand index")
+    right.legend(loc="upper center", bbox_to_anchor=(0.5,-0.2), ncol=2,
+                 fontsize=10, frameon=False)
+    left.grid(axis="y", color=GRID)
+    right.grid(axis="x", color=GRID)
+    for ax in [left,right]:
+        ax.set_axisbelow(True)
+        ax.tick_params(length=0, pad=6)
+    save(fig, "bodacc-consensus")
+
+
 def shared_slope():
     # Rounded slopes from the synthetic example. Subtract the common intercept.
     x = np.linspace(-2, 2, 51)
@@ -275,7 +465,11 @@ if __name__ == "__main__":
     grouping_modes()
     segmentation()
     crossed_maps()
+    multivariate()
     calibration()
     fold_losses()
     opening_rates()
+    selection_complexity()
+    consensus_votes()
+    consensus_comparison()
     shared_slope()

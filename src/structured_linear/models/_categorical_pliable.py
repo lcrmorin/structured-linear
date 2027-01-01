@@ -8,7 +8,7 @@ from scipy.special import expit
 from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
 from sklearn.utils.validation import check_is_fitted, check_scalar, validate_data
 
-from .._model_tools import _PenaltyTools
+from .._model_tools import _PenaltyTools, _record_training
 from .._solver import (
     InteractionDesign,
     LogisticInteractionDesign,
@@ -125,6 +125,7 @@ class _CategoricalPliable(_EffectInspection, _GroupDiagnostics, _PenaltyTools, B
             tags.classifier_tags.multi_class = False
         return tags
 
+    @_record_training
     def fit(self, X, y, sample_weight=None):
         """Learn the map and estimate the equations on this training fold."""
         if self.intercepts not in ("group", "category", "shared"):

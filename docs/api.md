@@ -26,6 +26,22 @@ Read `category_map_` after fitting to use the map on its own. The original
 [map functions](groupers.md#direct-access-to-a-category-map) remain available
 for callers that already use them.
 
+### Multivariate grouping and binning
+
+[Compare weighted category groups and joint numeric bins](multivariate.md).
+
+::: structured_linear.JointGroups
+
+::: structured_linear.MultivariateBinner
+    options:
+      members: [fit, transform, get_feature_names_out, bin_table]
+
+### Consensus grouping
+
+::: structured_linear.ConsensusGroups
+
+::: structured_linear.consensus_map
+
 ## Independent models
 
 ::: structured_linear.GroupedModel
@@ -80,6 +96,23 @@ for arguments and returned fields.
 ::: structured_linear.plot_coefficients
 
 ::: structured_linear.plot_groups
+
+## Model selection
+
+[Compare fixed structures and quantify shrinkage](model-selection.md).
+Use the same unweighted training rows throughout.
+
+::: structured_linear.cross_validate_models
+
+::: structured_linear.select_by_cv
+
+::: structured_linear.separation_diagnostics
+
+::: structured_linear.information_criteria
+
+::: structured_linear.compare_information_criteria
+
+::: structured_linear.effective_degrees_of_freedom
 
 ## Evaluate fixed predictions
 

@@ -91,7 +91,7 @@ def _signatures(z, intercepts, slopes, pilots, mode):
     return np.column_stack((intercepts, effects))
 
 
-def _ward(signatures, counts, n_groups):
+def _ward(signatures, counts, n_groups, *, allowed=None):
     """Update only distances involving the new centroid. Ties follow input order."""
     groups = {i: (i,) for i in range(len(counts))}
     mass = counts.astype(float)
@@ -102,10 +102,17 @@ def _ward(signatures, counts, n_groups):
     # ||s_i - s_j||^2 is the mean squared score difference on the reference.
     costs = cdist(signatures, signatures, metric="sqeuclidean")
     costs *= mass[:, None] * mass / (mass[:, None] + mass)
+    if allowed is not None:
+        # A merge is admissible only when every cross-pair is allowed.
+        if not np.isfinite(costs).all():
+            raise ValueError("Non-finite merge cost. Check predictor and target scales.")
+        costs[~allowed] = np.inf
     np.fill_diagonal(costs, np.inf)
     while len(groups) > n_groups:
         i, j = np.unravel_index(costs.argmin(), costs.shape)
         if not np.isfinite(costs[i, j]):
+            if allowed is not None:
+                break
             raise ValueError(
                 "Non-finite merge cost. Check predictor and target scales."
             )
@@ -118,6 +125,10 @@ def _ward(signatures, counts, n_groups):
         if others:
             new = cdist(signatures[[i]], signatures[others], metric="sqeuclidean")[0]
             new *= mass[i] * mass[others] / (mass[i] + mass[others])
+            if allowed is not None:
+                allowed[i, others] &= allowed[j, others]
+                allowed[others, i] = allowed[i, others]
+                new[~allowed[i, others]] = np.inf
             costs[i, others] = costs[others, i] = new
     return list(groups.values()), merges
 

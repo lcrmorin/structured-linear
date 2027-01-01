@@ -12,7 +12,9 @@ theme:
 nav:
   - Overview: index.md
   - Getting started: getting-started.md
-  - Groupers: groupers.md
+  - Groupers:
+      - Category maps: groupers.md
+      - Multivariate grouping and binning: multivariate.md
   - Models:
       - Independent and shared equations: segmentation.md
       - Comparison and preprocessing: estimators.md
@@ -22,21 +24,22 @@ nav:
       - Category fusion: category-fusion.md
   - Tools:
       - Summaries and penalty paths: model-tools.md
+      - Model selection: model-selection.md
       - Group support and stability: group-diagnostics.md
       - Compare predictions and calibration: evaluation.md
       - Reuse category maps: reusing-groups.md
-  - Worked examples:
-      - Compare three sector models: sector-workflow.md
-      - Sector curves and insolvency risk: sector-splines.md
-      - Train and deploy a grouping pipeline: grouping-pipeline-example.md
-      - From raw measurements to a fused scorecard: fused-example.md
+      - Save and export: model-export.md
+  - Examples and benchmarks:
+      - Classifier benchmarks: benchmark.md
+      - Grouping pipeline: grouping-pipeline-example.md
+      - Fused scorecard: fused-example.md
       - Conditional slopes and paths: real-data-example.md
-      - Data-shared lasso on German Credit: data-shared-example.md
+      - German Credit segment models: data-shared-example.md
+      - Simulated sector models: sector-workflow.md
+      - BODACC sector curves: sector-splines.md
   - API reference:
       - Families and groupers: api.md
       - Concrete estimator classes: estimator-classes.md
-  - Save and export: model-export.md
-  - Benchmarks: benchmark.md
   - Version history: versions.md
 watch:
   - CHANGELOG.md

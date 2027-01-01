@@ -19,7 +19,7 @@ from ._solver import (
     solve,
 )
 from ._validation import _normalized_weights
-from ._model_tools import _PenaltyTools
+from ._model_tools import _PenaltyTools, _record_training
 
 
 def _array_api_features(X, xp):
@@ -369,6 +369,7 @@ class PliableRegressor(RegressorMixin, _PliableBase):
     https://doi.org/10.1080/10618600.2019.1648271.
     """
 
+    @_record_training
     def fit(self, X, y, sample_weight=None):
         """Fit a continuous target from predictor and modifier columns."""
         return self._fit(X, y, sample_weight, logistic=False)
@@ -397,6 +398,7 @@ class PliableClassifier(ClassifierMixin, _PliableBase):
         tags.classifier_tags.multi_class = False
         return tags
 
+    @_record_training
     def fit(self, X, y, sample_weight=None):
         """Fit a binary target from predictor and modifier columns."""
         return self._fit(X, y, sample_weight, logistic=True)

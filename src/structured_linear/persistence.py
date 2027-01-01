@@ -90,9 +90,10 @@ def load_mapping(path):
 def _report_payload(report):
     counts = report["category_counts"]
     data = dict(report, category_counts=_pairs(counts))
-    scores = data.get("bic_by_group_count")
-    if scores is not None:
-        data["bic_by_group_count"] = _pairs(scores)
+    # JSON object keys would turn numeric category labels into strings.
+    for field in ("bic_by_group_count", "pooled_counts"):
+        if report.get(field) is not None:
+            data[field] = _pairs(report[field])
 
     def json_value(value):
         if isinstance(value, dict):
@@ -113,8 +114,9 @@ def _report_from_payload(payload):
     if not isinstance(data, dict) or "category_counts" not in data:
         raise ValueError("Expected a grouping report with category counts.")
     report = dict(data, category_counts=_mapping_from_pairs(data["category_counts"]))
-    if report.get("bic_by_group_count") is not None:
-        report["bic_by_group_count"] = _mapping_from_pairs(report["bic_by_group_count"])
+    for field in ("bic_by_group_count", "pooled_counts"):
+        if report.get(field) is not None:
+            report[field] = _mapping_from_pairs(report[field])
     return report
 
 
@@ -138,7 +140,22 @@ def _check_map_report(mapping, report):
         report.get("category_counts"), Mapping
     ):
         raise TypeError("Expected a grouping report with category counts.")
-    if mapping.keys() != report["category_counts"].keys():
+    labels = report["category_counts"].keys()
+    if report.get("selection") == "consensus":
+        # Standalone partitions do not carry row counts. Their category
+        # vector instead identifies the axes of the co-membership matrix.
+        categories = report.get("categories", [])
+        if (
+            len(categories) != len(mapping)
+            or set(categories) != mapping.keys()
+            or "groups" not in report
+        ):
+            raise ValueError("Consensus categories do not match the saved map.")
+        if not labels:
+            labels = set(categories)
+        if "pooled_counts" in report and report["pooled_counts"].keys() != labels:
+            raise ValueError("Pooled counts do not match the saved map.")
+    if mapping.keys() != labels:
         raise ValueError("Report categories do not match the saved map.")
     if "groups" in report:
         members = report["groups"]

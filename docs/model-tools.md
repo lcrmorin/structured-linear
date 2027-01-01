@@ -23,6 +23,36 @@ with an explicit task or automatic detection. Plots return Matplotlib
 axes and accept `ax=` so several plots can share a figure. Install the
 [plotting extra](getting-started.md#plotting-and-dataframes) for charts.
 
+## Measure complexity on training rows
+
+[Model selection](model-selection.md) compares structures, including
+splines and fused coefficients. Use the original training rows with
+`information_criteria()` for an unpenalized refit that holds the structure
+fixed. With maximized log likelihood $\ell$, $k$ estimated parameters and
+$n$ observations, the two penalties differ by $(\log n-2)k$.
+
+$$
+\mathrm{AIC}=-2\ell+2k,\qquad
+\mathrm{BIC}=-2\ell+k\log n.
+$$
+
+Use `method="fitted"` to estimate the local effective degrees of freedom
+of the penalized equation. The [worked example](model-selection.md#compare-three-structures)
+shows how to read AICc and compare grouped curves.
+[Compare across folds](model-selection.md#compare-across-folds) to check
+whether the same structures win when the training rows change.
+
+## Select and diagnose models
+
+- [Learn a consensus map](pliable.md#consensus-grouping) from repeated
+  within-category samples, or [combine existing training maps](groupers.md#combine-maps-into-a-consensus).
+- [Compare development folds](model-selection.md#compare-across-folds)
+  with `cross_validate_models`. For custom fitting loops,
+  `select_by_cv` combines matched losses, partition stability and complexity.
+- [Diagnose separation](model-selection.md#diagnose-separation) with
+  `separation_diagnostics` on the binary training design before interpreting
+  missing AIC, AICc or BIC values.
+
 ## Did the pair ever appear?
 
 This small regression example gives A and B similar equations and C a
@@ -67,6 +97,23 @@ The pair check is a diagnostic on a known simulation. If no converged candidate 
 selection rule alone cannot recover it. If the pair occurs away from the
 selected penalty, compare the validation losses before interpreting the
 difference. Keep independent test outcomes out of these decisions.
+
+### Compare partitions on this path
+
+The validation winner above remains unchanged. This separate calculation
+uses only the training sample. It ranks the partitions represented on
+the path. If several penalties give the same partition, they have the
+same conditional refit. Exact Gaussian fits have zero residual variance
+and no finite maximized likelihood.
+
+```python
+from structured_linear import compare_information_criteria
+
+candidates = {f"alpha={fit.alpha}": fit for fit in fits}
+reports = compare_information_criteria(candidates, Xt, yt)
+for report in reports:
+    print(report["model"], report["rank"], report["delta_bic"], report["status"])
+```
 
 ## Read the records
 

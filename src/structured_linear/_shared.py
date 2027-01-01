@@ -10,7 +10,7 @@ from ._array_lasso import ArrayLassoDesign, _fit_inputs
 from ._pliable import _array_api_features, _host_input
 from ._solver import _namespace, _sigmoid
 from ._sparse_logistic import _logistic_lasso
-from ._model_tools import _PenaltyTools, _fit_lasso, _report
+from ._model_tools import _PenaltyTools, _record_training, _fit_lasso, _report
 
 
 from ._validation import (
@@ -236,6 +236,7 @@ class DataSharedLassoRegressor(RegressorMixin, _DataSharedLasso):
         Number of input columns seen during fit.
     """
 
+    @_record_training
     def fit(self, X, y, sample_weight=None):
         """Fit with optional scalar or per-row nonnegative weights."""
         if _namespace(X) is not np:
@@ -291,6 +292,7 @@ class DataSharedLassoClassifier(_BinaryClassifier, _DataSharedLasso):
         Class labels in probability-column order.
     """
 
+    @_record_training
     def fit(self, X, y, sample_weight=None):
         """Fit with optional scalar or per-row nonnegative weights."""
         if _namespace(X) is not np:
