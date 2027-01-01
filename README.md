@@ -60,14 +60,14 @@ rows and compare fixed predictions on the same test companies.
 
 ## Install
 
-Use Python 3.11+ and scikit-learn 1.6+. To install version 0.4.0, run
+Use Python 3.11+ and scikit-learn 1.6+. To install version 0.4.1, run
 
 ```bash
-python -m pip install "structured-linear==0.4.0"
+python -m pip install "structured-linear==0.4.1"
 ```
 
 For charts and the DataFrame examples, run
-`python -m pip install "structured-linear[plot]==0.4.0" pandas`.
+`python -m pip install "structured-linear[plot]==0.4.1" pandas`.
 See [upgrading from 0.3.3](https://lcrmorin.github.io/structured-linear/getting-started/#upgrading-from-033)
 for changes to task detection, saved models and SQL export.
 

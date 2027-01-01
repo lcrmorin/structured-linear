@@ -2,10 +2,10 @@
 
 ## Installation
 
-Structured Linear 0.4.0 requires Python 3.11+ and scikit-learn 1.6+.
+Structured Linear 0.4.1 requires Python 3.11+ and scikit-learn 1.6+.
 
 ```bash
-python -m pip install "structured-linear==0.4.0"
+python -m pip install "structured-linear==0.4.1"
 ```
 
 ### Plotting and DataFrames
@@ -15,7 +15,7 @@ values. To draw charts and run the [three-model comparison](sector-workflow.md),
 add the plotting extra and pandas.
 
 ```bash
-python -m pip install "structured-linear[plot]==0.4.0" pandas
+python -m pip install "structured-linear[plot]==0.4.1" pandas
 ```
 
 [Try a spline model on simulated data](pliable.md#group-a-whole-spline)
