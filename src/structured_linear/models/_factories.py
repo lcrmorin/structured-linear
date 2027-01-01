@@ -217,7 +217,11 @@ def Pliable(*, task="auto", category_feature=None, grouper=None, slope_groups=No
     cloned and fitted inside each training fold. Choose intercepts="group"
     (default), "category" or "shared" independently of the slope groups.
     Alternatively, set slope_groups to a mapping from predictor names or
-    original input indices to group counts. A tuple key learns one map for
+    original input indices to group counts, JointGroups or ConsensusGroups.
+    JointGroups weights the effects of several predictors in one map and
+    optionally limits their pairwise differences within groups.
+    ConsensusGroups learns a partition from repeated category-stratified
+    training samples. A tuple key learns one map for
     a block of predictors. Omitted predictors and counts of one share a slope.
     Without a grouper, "group" and "category" retain the original intercepts.
     Pass splines as a mapping from original numeric predictors to Spline

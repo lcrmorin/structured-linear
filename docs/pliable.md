@@ -107,6 +107,65 @@ and `slopes` lists in each `effect_table()` row follow numeric input order.
 
 [Try the example with two crossing partitions](segmentation.md#different-groups-for-different-slopes).
 
+To give each variable an explicit weight or limit how far apart the
+original sector effects may be, use [JointGroups](multivariate.md).
+An integer tuple setting compares the summed effects. `JointGroups`
+compares each effect separately and adds their weighted costs.
+
+## Consensus grouping
+
+For a noisy partition, replace the integer count with
+`ConsensusGroups` (0.5.0). Each training fold fits the spline basis
+once and draws rows with replacement within each category. Every draw
+has the original category counts. For binary outcomes, a single-class
+category uses the pooled pilot for that draw. An entire draw missing
+one class is retried. These are row-level draws. Use one independent
+record per firm or design a separate entity-level resampling scheme.
+
+```python
+from structured_linear import ConsensusGroups, Pliable, Spline
+
+model = Pliable(
+    category_feature="sector",
+    intercepts="category",
+    intercept_penalty=0.001,
+    splines={"turnover": Spline(), "liquidity": Spline()},
+    slope_groups={"turnover": ConsensusGroups(3, n_resamples=20, random_state=510)},
+    handle_unknown="shared",
+    alpha=0.0002,
+).fit(X_train, y_train)
+
+print(model.slope_maps_["turnover"])
+report = model.slope_reports_["turnover"]
+print(report["categories"], report["co_membership"])
+print(report["mean_ari"], report["pooled_counts"])
+```
+
+For each draw, refit the multivariate pilots and form the requested
+number of Ward groups. With $B$ draws and sector assignments $g_b$,
+the distance between sectors $i$ and $j$ is their disagreement rate
+
+$$
+d_{ij}=1-\frac{1}{B}\sum_{b=1}^{B}
+  \mathbf{1}\{g_b(i)=g_b(j)\}.
+$$
+
+Average linkage joins the clusters with the lowest average pairwise
+distance until the requested number remains. Each pair gets equal weight
+at this stage. The final model learns coefficients on the original
+training rows. Every turnover basis term uses the same consensus map.
+Liquidity and the missingness flags have common effects. A tuple key can
+specify a block of variables. Blocks with the same draw count and seed
+reuse the same draws and pilots.
+
+Read matrices in `categories` order. `pooled_counts` gives the number of
+draws that substituted a pooled pilot for each category. `mean_ari` measures
+agreement of the final map with its constituent draws. Those draws also
+determined the final map. Use [cross-validation](model-selection.md#choose-by-loss-stability-and-complexity)
+to assess agreement between independently fitted folds and check later
+loss. The [full bootstrap report](group-diagnostics.md) refits the whole
+estimator on each outer draw, including any inner consensus step.
+
 ## Group a whole spline
 
 For regression or binary classification, `Spline` fits a nonlinear effect

@@ -113,6 +113,20 @@ A constant score or separation also makes the slope unavailable.
 
 ## Stability
 
+Choose the comparison that answers your question.
+
+| Question | Measure | What changes? |
+| --- | --- | --- |
+| Which labels usually belong together when learning a map? | [`ConsensusGroups`](pliable.md#consensus-grouping) and `slope_reports_[key]["mean_ari"]` | Resample within category, holding the training basis fixed. Compare each input partition with the resulting consensus. |
+| Would the whole procedure learn the same map on another sample? | `stability_report` | Bootstrap the raw rows or entities and fit the entire estimator again, including knots. |
+| Does the map persist as the available history grows? | [`select_by_cv`](model-selection.md#choose-by-loss-stability-and-complexity) and `by_feature` | Compare independently learned maps across training windows on their common categories. Score later outcomes separately. |
+
+The first measure uses the draws that constructed the consensus. A high
+value can coexist with poor agreement across months. A full bootstrap
+of a consensus estimator nests the inner draws within each outer refit.
+
+### Bootstrap the whole fit
+
 Use the original training inputs, including the same sample weights if
 applicable. For repeated companies, pass a vector of company IDs as
 `groups` to draw entire companies together. The default resamples rows.

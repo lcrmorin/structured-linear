@@ -2,7 +2,8 @@
 
 If the partition is already known, [use FixedGrouper](reusing-groups.md)
 to apply it without a target. The three supervised methods below learn
-a map using outcomes.
+a map using outcomes. To group several effects with per-variable limits or
+learn bins from numeric features, see [multivariate grouping](multivariate.md).
 
 The fitted groupers expose a dictionary from original labels to integer group
 IDs in `category_map_`. Learn the map on training rows and reuse it for the
@@ -54,6 +55,10 @@ over the visited partitions. Here $n$ counts training rows. The computation
 floors the residual variance for an exact fit. With four categories, two
 predictors and two groups, sharing both slopes leaves eight coefficients,
 while sharing entire equations leaves six.
+
+This BIC ranks the grouper's own Gaussian partitions. Use the
+[model selection tools](model-selection.md) to compare the resulting
+downstream equations on the training rows.
 
 ## Response profiles
 
@@ -341,6 +346,43 @@ the individual entries in `resamples` for errors, adjusted Rand scores and
 selected group counts. These describe resampling at the supplied settings.
 The procedure repeats BIC selection if enabled. It does not repeat external
 hyperparameter searches or estimate held-out error.
+
+## Combine maps into a consensus
+
+In 0.5.0, `consensus_map` turns repeated partitions into one reusable
+map. Each input must cover the same labels. Learn the partitions
+**inside the training fold**. Feeding the downstream validation fold
+a map learned from all folds would expose its outcomes.
+
+```python
+from structured_linear import FixedGrouper, consensus_map, load_maps, save_maps
+
+maps = [
+    {"A": 0, "B": 0, "C": 1, "D": 1},
+    {"A": 7, "B": 7, "C": 3, "D": 3},
+    {"A": 0, "B": 1, "C": 0, "D": 1},
+]
+mapping, report = consensus_map(maps, n_groups=2, return_report=True)
+print(mapping, report["co_membership"])
+fixed = FixedGrouper(mapping, category_feature="sector")
+save_maps({"slope": mapping}, "maps.json", reports={"slope": report})
+saved, reports = load_maps("maps.json", return_reports=True)
+assert saved["slope"] == mapping and reports["slope"] == report
+```
+
+![The labels change between maps. Orange outlines mark the two pairs that share a group in two of the three votes.](consensus-votes.png)
+
+A and B share a group in two of three maps, as do C and D. The final
+groups are A–B and C–D. The first two inputs agree despite using different
+group IDs. The report lists the category order, co-membership counts,
+fractions, merge costs and mean adjusted Rand agreement. It cannot infer
+training counts from maps alone. The [JSON format](reusing-groups.md#save-a-different-map-for-each-predictor)
+keeps the original category labels and report together.
+
+Use [consensus grouping in Pliable](pliable.md#consensus-grouping)
+to learn the repeated maps automatically for a slope or spline block.
+Use [bootstrap stability](#bootstrap-stability) to assess an existing map
+when labels can be absent from individual resamples.
 
 ## Direct access to a category map
 

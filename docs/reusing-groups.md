@@ -91,6 +91,12 @@ alone it returns `(maps, metadata)`. Feature order covers the mapped
 predictors. The recorded Pliable policy is `"error"`, `"shared"` or
 `None` if omitted. It does not configure a new model automatically.
 
+For [consensus slopes](pliable.md#consensus-grouping), the report also
+preserves the category order, co-membership counts, agreement with the
+bootstrap partitions and the number of pooled pilot substitutions per
+category. A standalone [consensus map](groupers.md#combine-maps-into-a-consensus)
+can be saved with its report even when no training counts were supplied.
+
 The format preserves predictor names or indices and category label types. To
 reuse one partition, pass its individual map to `FixedGrouper`. For
 predictions with the original equations, knots and missing-value handling,

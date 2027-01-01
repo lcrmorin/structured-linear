@@ -3,9 +3,13 @@
 from .evaluation import calibration_table, compare_models, monitor, plot_calibration
 from .groupers import (
     ConditionalEffectGrouper,
+    ConsensusGroups,
     FixedGrouper,
     GaussianCategoryGrouper,
+    JointGroups,
+    MultivariateBinner,
     ResponseProfileGrouper,
+    consensus_map,
 )
 from .inspection import fit_path, path_table, plot_coefficients, plot_groups, summary
 from .models import (
@@ -29,22 +33,37 @@ from .models import (
     pliable,
 )
 
+from ._cv import cross_validate_models, select_by_cv
 from .persistence import load_maps, save_maps
+from .selection import (
+    compare_information_criteria,
+    effective_degrees_of_freedom,
+    information_criteria,
+    separation_diagnostics,
+)
 
-__version__ = "0.4.1"
+__version__ = "0.5.0"
 __all__ = [
     "CategoryFusion",
     "DataSharedLasso",
     "FusedScorecard",
     "ConditionalEffectGrouper",
+    "ConsensusGroups",
     "FixedGrouper",
     "GroupedModel",
     "GaussianCategoryGrouper",
+    "JointGroups",
+    "MultivariateBinner",
     "Pliable",
     "Spline",
     "ResponseProfileGrouper",
     "calibration_table",
+    "compare_information_criteria",
     "compare_models",
+    "consensus_map",
+    "cross_validate_models",
+    "effective_degrees_of_freedom",
+    "information_criteria",
     "fit_path",
     "load_maps",
     "monitor",
@@ -53,6 +72,8 @@ __all__ = [
     "plot_coefficients",
     "plot_groups",
     "save_maps",
+    "select_by_cv",
+    "separation_diagnostics",
     "summary",
     "category_fusion",
     "data_shared_lasso",

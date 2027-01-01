@@ -1,5 +1,31 @@
 # Version history
 
+## 0.5.0
+
+1 January 2027 · [PyPI](https://pypi.org/project/structured-linear/0.5.0/)
+
+- Learn one map for several slopes or spline curves with `JointGroups`.
+  Control each variable's weight, constrain pairwise effect differences
+  and inspect the cost of each merge by predictor.
+- Partition numeric predictors into supervised regions with
+  `MultivariateBinner`. Inspect the rules, counts and target summaries
+  and reuse the bins in scikit-learn pipelines.
+- Learn consensus partitions for Pliable slopes and entire spline blocks
+  with `ConsensusGroups`, or combine complete maps with `consensus_map`.
+- Compare paired development folds with `cross_validate_models` and
+  `select_by_cv`. Report predictive loss, effective degrees of freedom and
+  agreement between category maps.
+- Identify separating variables in binary models with
+  `separation_diagnostics` and named warnings on unavailable refits.
+- Compare fixed structures on unweighted training rows using
+  `information_criteria` and `compare_information_criteria`. Report Gaussian
+  and Bernoulli log likelihoods, model rank, AIC, AICc and BIC.
+- Inspect shrinkage with `effective_degrees_of_freedom` and an approximate
+  effective-DF AIC for supported fits. Reports explain unavailable estimates
+  and exclude the cost of learning partitions and tuning penalties.
+- Add a model selection guide covering splines, equality constraints,
+  independent equations and validation on separate rows.
+
 ## 0.4.1
 
 1 January 2027 · [PyPI](https://pypi.org/project/structured-linear/0.4.1/)

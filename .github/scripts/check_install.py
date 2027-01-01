@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import KFold
 
 import structured_linear as sl
 from structured_linear.export import to_dict, to_sql
@@ -88,8 +89,44 @@ def check_groups_and_curves():
     assert np.isfinite(sl.calibration_table(labels, p)["calibration_slope"])
 
 
+def check_model_selection():
+    X = [[x, c] for c in "ABC" for x in range(-8, 9)]
+    y = [x * (1 if c == "A" else -1) + 0.1 * (x % 3) for x, c in X]
+    model = sl.Pliable(
+        category_feature=1,
+        slope_groups={0: sl.ConsensusGroups(2, n_resamples=3, random_state=17)},
+    )
+    cv = KFold(n_splits=3, shuffle=True, random_state=17)
+    report = sl.cross_validate_models({"grouped": model}, X, y, cv=cv)
+    assert report["selected"] == "grouped"
+    assert np.isfinite(report["oof"]["grouped"]).all()
+    assert sl.select_by_cv(report["folds"])["selected"] == "grouped"
+    maps = [row["maps"][0] for row in report["folds"]]
+    groups = sl.consensus_map(maps, n_groups=2)
+    assert groups["B"] == groups["C"] != groups["A"]
+
+    fit = model.fit(X, y)
+    criteria = sl.information_criteria(fit, X, y)
+    assert all(np.isfinite(criteria[k]) for k in ("aic", "aicc", "bic"))
+    assert 0 < sl.effective_degrees_of_freedom(fit, X, y) <= criteria["rank"]
+    rows = [[x, x % 3, c] for x, c in X]
+    joint = sl.Pliable(
+        category_feature=2, slope_groups={(0, 1): sl.JointGroups(2, weights=(2, 1))}
+    ).fit(rows, y)
+    assert joint.slope_maps_[0] == joint.slope_maps_[1]
+    numeric = np.array([r[:2] for r in rows])
+    bins = sl.MultivariateBinner(max_bins=3).fit(numeric, y)
+    assert bins.transform(numeric).shape == (len(y), 1)
+    assert sum(row["count"] for row in bins.bin_table()) == len(y)
+
+    labels = [0] * len(X) + [1] * len(X)
+    binary = sl.Pliable(category_feature=1).fit(X * 2, labels)
+    assert sl.separation_diagnostics(binary, X * 2, labels)["status"] == "overlap"
+
+
 if __name__ == "__main__":
     assert version("structured-linear") == sl.__version__ == sys.argv[1]
     check_estimators()
     check_groups_and_curves()
+    check_model_selection()
     print(f"Installed structured-linear {sl.__version__} passed the smoke tests.")

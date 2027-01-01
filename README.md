@@ -27,7 +27,10 @@ on your own data before relying on it for consequential decisions.
 
 Fit a grouper on training data or inside a scikit-learn pipeline, then read
 `category_map_` for the mapping and `grouping_report_` for the diagnostics.
-[Grouping guide](https://lcrmorin.github.io/structured-linear/groupers/) · [Worked pipeline example](https://lcrmorin.github.io/structured-linear/grouping-pipeline-example/) · [References](#references)
+[Grouping guide](https://lcrmorin.github.io/structured-linear/groupers/) · [References](#references)
+
+[Group multiple effects or learn joint numeric bins](https://lcrmorin.github.io/structured-linear/multivariate/)
+with `JointGroups` and `MultivariateBinner`.
 
 ## Models
 
@@ -42,32 +45,36 @@ Fit a grouper on training data or inside a scikit-learn pipeline, then read
 [Compare independent group models with Pliable](https://lcrmorin.github.io/structured-linear/segmentation/)
 or [share slopes by predictor](https://lcrmorin.github.io/structured-linear/segmentation/#different-groups-for-different-slopes).
 
-[Which accounting curves vary by sector?](https://lcrmorin.github.io/structured-linear/sector-splines/)
-See how construction shares its turnover curve with real estate and its
-financial autonomy curve with transport. The example compares three
-models on French company accounts, including AUC and calibration.
+<a id="inspect-and-compare-models"></a>
 
-## Inspect and compare models
-
-[Run the three-model walkthrough](https://lcrmorin.github.io/structured-linear/sector-workflow/) on simulated
-accounts. Learn groups on training rows, choose penalties on validation
-rows and compare fixed predictions on the same test companies.
+## Tools
 
 - [Inspect a penalty path](https://lcrmorin.github.io/structured-linear/model-tools/) with `fit_path` and `path_table`.
+- [Select a model](https://lcrmorin.github.io/structured-linear/model-selection/) with cross-validation, AIC, AICc, BIC and effective degrees of freedom.
+- [Learn consensus groups](https://lcrmorin.github.io/structured-linear/pliable/#consensus-grouping) for slopes and splines, then [diagnose separation](https://lcrmorin.github.io/structured-linear/model-selection/#diagnose-separation) when logistic criteria are unavailable.
 - [Check group support and stability](https://lcrmorin.github.io/structured-linear/group-diagnostics/) for a single predictor or a combination of maps.
 - [Compare predictions](https://lcrmorin.github.io/structured-linear/evaluation/) with paired intervals, calibration plots and sector breakdowns.
 - [Reuse a partition](https://lcrmorin.github.io/structured-linear/reusing-groups/) or save several predictor maps together.
+- [Save and export](https://lcrmorin.github.io/structured-linear/model-export/) fitted models, category maps and SQL scoring equations.
+
+## Examples and benchmarks
+
+- [Train and deploy a grouping pipeline](https://lcrmorin.github.io/structured-linear/grouping-pipeline-example/) that learns a map in each training fold and handles unseen categories.
+- [Build a fused scorecard](https://lcrmorin.github.io/structured-linear/fused-example/) or [trace conditional slopes](https://lcrmorin.github.io/structured-linear/real-data-example/).
+- [Compare classifiers on German Credit and simulated data](https://lcrmorin.github.io/structured-linear/benchmark/#ridge-versus-three-structured-classifiers).
+- Explore loan purposes with [shared and separate slopes](https://lcrmorin.github.io/structured-linear/data-shared-example/) or [category fusion](https://lcrmorin.github.io/structured-linear/benchmark/#category-fusion-on-german-credit).
+- [Run the sector simulation](https://lcrmorin.github.io/structured-linear/sector-workflow/), [inspect fitted sector curves](https://lcrmorin.github.io/structured-linear/sector-splines/) and [compare the retrospective BODACC results](https://lcrmorin.github.io/structured-linear/benchmark/#french-corporate-insolvency-bodacc).
 
 ## Install
 
-Use Python 3.11+ and scikit-learn 1.6+. To install version 0.4.1, run
+Use Python 3.11+ and scikit-learn 1.6+. To install version 0.5.0, run
 
 ```bash
-python -m pip install "structured-linear==0.4.1"
+python -m pip install "structured-linear==0.5.0"
 ```
 
 For charts and the DataFrame examples, run
-`python -m pip install "structured-linear[plot]==0.4.1" pandas`.
+`python -m pip install "structured-linear[plot]==0.5.0" pandas`.
 
 ## Fit a model
 
@@ -131,20 +138,16 @@ print(model.predict_proba(new_applications)[:, 1])  # Probability of label 1.
 
 For cross-validation, fit scaling or binning inside each training fold. Pliable accepts numeric modifier columns or one nominal `category_feature`. Fused scorecards take ordered bin codes. Data-shared estimators take a designated segment column and use the shared fit for an unseen segment.
 
-- [Save and export](https://lcrmorin.github.io/structured-linear/model-export/)
 - [API reference](https://lcrmorin.github.io/structured-linear/api/)
 - [Estimator guide and preprocessing](https://lcrmorin.github.io/structured-linear/estimators/)
-- [Data-shared lasso on German Credit](https://lcrmorin.github.io/structured-linear/data-shared-example/)
-- [Fused scorecard walkthrough](https://lcrmorin.github.io/structured-linear/fused-example/)
 - [Category fusion guide](https://lcrmorin.github.io/structured-linear/category-fusion/)
-- [Classifier benchmarks and retrospective BODACC comparison](https://lcrmorin.github.io/structured-linear/benchmark/)
 - [Version history](https://lcrmorin.github.io/structured-linear/versions/)
 
 ## When not to use it
 
 Start with ordinary linear or logistic regression when a single equation
-is sufficient. The [German Credit comparison](https://lcrmorin.github.io/structured-linear/benchmark/) found
-no clear predictive advantage over simpler models.
+is sufficient. On German Credit, the structured classifiers showed no
+clear predictive advantage over ridge logistic regression.
 
 Groupers, `GroupedModel` and categorical `Pliable` use CPU inputs.
 See [array and device support](https://lcrmorin.github.io/structured-linear/estimators/#array-api-and-grid-search)
