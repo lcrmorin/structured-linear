@@ -9,11 +9,11 @@ first assignment. Their accounts can put them in different numeric bins.
 | Can turnover and autonomy follow different sector maps? | [Separate slope groups](pliable.md#variable-specific-grouping) | One map per predictor |
 | Which sectors can share their combined score? | `slope_groups={("turnover", "autonomy"): 2}` | One map based on the sum of both effects |
 | How can we keep both effects similar within each group? | [JointGroups](#one-map-for-several-effects) | One map with per-variable weights and optional limits |
+| How can each shared curve have enough observations? | [Minimum rows and events](#minimum-rows-and-events) | A floor on training support for each group |
 | When does turnover matter only at low autonomy? | [MultivariateBinner](#joint-numeric-bins) | A set of numeric regions with conditional thresholds |
 
-These examples use **simulated data**. The [BODACC study](model-selection.md#expanding-time-folds)
-compared shared curves with separate sector maps. It did not evaluate
-these new joint partitions.
+These examples use **simulated data**. For a comparison of shared
+curves with separate sector maps, see the [BODACC study](model-selection.md#expanding-time-folds).
 
 ## One map for several effects
 
@@ -116,6 +116,92 @@ giving it equal influence.
   several decisions. If effects genuinely cross, the simpler map can lose
   signal, as in this example. Compare with separate maps and shared
   effects on the same assessment rows.
+
+## Minimum rows and events
+
+**Since 0.5.1.** A group with many rows can still have few
+events. Use `min_group_size` for an absolute row count,
+`min_group_fraction` for a share of the training fold, or both.
+For binary classification, `min_group_events` gives a separate lower
+bound on observations of `classes_[1]`. Check that this label is the
+outcome you intend to count.
+
+Let $n$ be the number of training rows with positive sample weight. Each
+of those rows counts once, regardless of its weight or whether the same
+company appears on other rows. For an absolute minimum $m$, a fraction
+$f$ and an event minimum $e$, each group $G$ must satisfy
+
+$$
+n_G = \sum_{c\in G} n_c \ge \max(m,\lceil fn\rceil),
+\qquad
+E_G = \sum_{c\in G} E_c \ge e.
+$$
+
+Here $E_c$ counts events in category $c$. Leave a limit at `None` to
+omit it. Specify counts as positive integers and the fraction in
+$(0,1]$. For regression, use only row limits.
+
+### A binary example
+
+Reuse the four-sector grid above. A and B have two events each, while C
+and D have twelve each. Sectors with similar turnover effects would form
+AB and CD, leaving just four events in AB. With a minimum of ten events,
+each group needs one of the two higher-event sectors.
+
+```python
+rank = X.groupby(["sector", "turnover"]).cumcount()
+low = X.sector.isin(["A", "B"])
+event = ((low & (X.turnover > 0) & (rank < 2)) |
+         (~low & (X.turnover < 0) & (rank < 12)))
+labels = np.where(event, "yes", "no")
+
+spec = JointGroups(
+    2, min_group_size=40, min_group_fraction=0.40, min_group_events=10,
+)
+binary = Pliable(
+    category_feature="sector",
+    intercepts="category",
+    slope_groups={("turnover", "autonomy"): spec},
+).fit(X, labels)
+
+joint = binary.slope_reports_["turnover"]
+support = joint["support"]
+print(binary.classes_[1], joint["groups"], support["moved"])
+for members, rows, events in zip(joint["groups"], support["counts"], support["events"]):
+    print(members, rows, events)
+assert support["min_group_size"] == 52
+assert min(support["events"]) == 14
+```
+
+With 128 rows, the fraction requires at least 52 rows per group.
+Each fitted group contains 64 rows and 14 events. Read `counts` and
+`events` in the same order as `groups`. The event minimum alone does
+not guarantee any non-events. Inspect [both class counts](group-diagnostics.md#count-observations-and-companies)
+before interpreting a group.
+
+### How the minimum changes the map
+
+The model keeps the ordinary Ward map if every group meets the requested
+minimums. Otherwise it searches for an assignment that moves as few
+training rows as possible. Each category stays intact, and every
+`max_difference` limit remains in force. The report's `moved` count
+measures changed rows after matching group labels. Among assignments
+with the same number of changes, the model prefers lower weighted
+within-group dispersion using the scaling above.
+
+For $K$ groups, check that the fold contains at least
+$K\max(m,\lceil fn\rceil)$ rows and, for classification with an event
+minimum, at least $Ke$ events. These totals alone cannot guarantee
+feasibility because categories are indivisible and some pairs may be
+forbidden. The minimums remain mandatory with `on_infeasible="stop"`.
+An infeasible assignment raises `ValueError`.
+
+The exact search can be expensive with many categories. It raises
+`RuntimeError` if it reaches its limit of 1,000,000 partial or complete
+assignments before proving optimality or infeasibility. No search is
+needed if the initial map meets the minimums. Refit the entire model
+inside each fold and compare [membership stability](group-diagnostics.md)
+alongside predictive loss. The limits apply only to training data.
 
 ## Joint numeric bins
 

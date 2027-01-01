@@ -111,6 +111,10 @@ To give each variable an explicit weight or limit how far apart the
 original sector effects may be, use [JointGroups](multivariate.md).
 An integer tuple setting compares the summed effects. `JointGroups`
 compares each effect separately and adds their weighted costs.
+To require enough training observations for each curve, set
+[`min_group_size`, `min_group_fraction` or `min_group_events`](multivariate.md#minimum-rows-and-events)
+on the joint block. These limits apply to the shared slope groups.
+Individual category intercepts may still have very few observations.
 
 ## Consensus grouping
 

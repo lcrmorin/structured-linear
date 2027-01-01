@@ -1,6 +1,7 @@
 """One category partition for several effects, with optional distance limits."""
 
 from dataclasses import KW_ONLY, dataclass
+from math import isfinite
 from numbers import Real
 
 import numpy as np
@@ -8,6 +9,7 @@ from scipy.spatial.distance import cdist, pdist
 
 from ._conditional import _signatures, _ward
 from ._report import grouping_result
+from ._support import enforce_support
 from ._validation import validate_positive_integer
 
 
@@ -44,10 +46,28 @@ class JointGroups:
         effects within a group, on the response or logit scale. Give one
         limit for all predictors or one per predictor in tuple-key order.
         None disables the corresponding limit.
+    min_group_size : int or None, default=None
+        Minimum number of positive-weight training rows per group.
+    min_group_fraction : float or None, default=None
+        Minimum fraction of those training rows in each group, in (0, 1].
+        Round up to whole rows and take the stricter of the two size limits.
+    min_group_events : int or None, default=None
+        Minimum count of the second class (`classes_[1]`) in each group.
+        Binary classification only. Weight magnitudes do not affect counts.
     on_infeasible : {"raise", "stop"}, default="raise"
         Raise if no admissible merge remains before reaching n_groups,
         or stop early with more groups. The greedy search does not certify
-        global infeasibility.
+        global infeasibility. A stopped cut must still meet all support limits.
+
+    Notes
+    -----
+    A supported Ward cut is unchanged. Otherwise an exact search reassigns
+    whole categories at the attained group count, keeping every distance
+    constraint. Minimize the number of training rows moved, then the
+    normalized within-group dispersion. Infeasibility raises ValueError.
+    Search is exponential in the worst case and raises RuntimeError beyond
+    1,000,000 states. Inspect `slope_reports_[feature]["support"]` for the
+    effective minima, per-group counts and number of rows moved.
     """
 
     n_groups: int
@@ -55,11 +75,26 @@ class JointGroups:
     weights: tuple[float, ...] | None = None
     max_difference: float | tuple[float | None, ...] | None = None
     on_infeasible: str = "raise"
+    min_group_size: int | None = None
+    min_group_fraction: float | None = None
+    min_group_events: int | None = None
 
     def __post_init__(self):
         validate_positive_integer(self.n_groups, "n_groups")
         if self.n_groups < 2:
             raise ValueError("JointGroups requires n_groups of at least two.")
+        for name in ("min_group_size", "min_group_events"):
+            value = getattr(self, name)
+            if value is not None:
+                validate_positive_integer(value, name)
+        fraction = self.min_group_fraction
+        if fraction is not None and (
+            isinstance(fraction, bool)
+            or not isinstance(fraction, Real)
+            or not isfinite(fraction)
+            or not 0 < fraction <= 1
+        ):
+            raise ValueError("min_group_fraction must be a fraction in (0, 1].")
         if self.weights is not None:
             if not isinstance(self.weights, tuple):
                 raise ValueError("weights must be a tuple in predictor order.")
@@ -127,12 +162,31 @@ def _joint_partition(config, pilot, predictors, columns, categories, counts, tas
         )
 
     signatures = np.column_stack([s * np.sqrt(w) for s, w in zip(scaled, weights)])
-    groups, merges = _ward(signatures, counts, config.n_groups, allowed=allowed)
+    constrained = any(
+        v is not None
+        for v in (
+            config.min_group_size,
+            config.min_group_fraction,
+            config.min_group_events,
+        )
+    )
+    # Ward updates both its input centroids and its compatibility matrix.
+    groups, merges = _ward(
+        signatures.copy() if constrained else signatures,
+        counts,
+        config.n_groups,
+        allowed=allowed.copy() if constrained and allowed is not None else allowed,
+    )
     stopped = len(groups) > config.n_groups
     if stopped and config.on_infeasible == "raise":
         raise ValueError(
             f"max_difference stopped merging at {len(groups)} groups before "
             f"reaching {config.n_groups}. Relax the limits or use on_infeasible='stop'."
+        )
+
+    if constrained:
+        groups, merges, support = enforce_support(
+            config, signatures, counts, records, groups, merges, allowed, task
         )
 
     # Reconstruct each cost from its two child centroids. Profiles stay in
@@ -178,4 +232,6 @@ def _joint_partition(config, pilot, predictors, columns, categories, counts, tas
     )
     for merge, costs in zip(report["merges"], contributions):
         merge["cost_by_predictor"] = costs
+    if constrained:
+        report["support"] = support
     return mapping, report

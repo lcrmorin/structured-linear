@@ -30,7 +30,8 @@ Fit a grouper on training data or inside a scikit-learn pipeline, then read
 [Grouping guide](https://lcrmorin.github.io/structured-linear/groupers/) · [References](#references)
 
 [Group multiple effects or learn joint numeric bins](https://lcrmorin.github.io/structured-linear/multivariate/)
-with `JointGroups` and `MultivariateBinner`.
+with `JointGroups` and `MultivariateBinner`. With `JointGroups`, you can require [minimum rows and events](https://lcrmorin.github.io/structured-linear/multivariate/#minimum-rows-and-events)
+in each group.
 
 ## Models
 
@@ -67,14 +68,14 @@ or [share slopes by predictor](https://lcrmorin.github.io/structured-linear/segm
 
 ## Install
 
-Use Python 3.11+ and scikit-learn 1.6+. To install version 0.5.0, run
+Use Python 3.11+ and scikit-learn 1.6+. To install version 0.5.1, run
 
 ```bash
-python -m pip install "structured-linear==0.5.0"
+python -m pip install "structured-linear==0.5.1"
 ```
 
 For charts and the DataFrame examples, run
-`python -m pip install "structured-linear[plot]==0.5.0" pandas`.
+`python -m pip install "structured-linear[plot]==0.5.1" pandas`.
 
 ## Fit a model
 
