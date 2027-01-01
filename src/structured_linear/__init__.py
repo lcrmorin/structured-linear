@@ -31,7 +31,7 @@ from .models import (
 
 from .persistence import load_maps, save_maps
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 __all__ = [
     "CategoryFusion",
     "DataSharedLasso",

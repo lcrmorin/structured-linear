@@ -118,6 +118,27 @@ def test_common_rescaling_and_translation_preserve_paths(task, mode):
         assert left["cost"] == pytest.approx(right["cost"], abs=1e-10)
 
 
+@pytest.mark.filterwarnings("error::FutureWarning")
+@pytest.mark.parametrize("alpha", [0.25, 4.0])
+def test_logistic_pilot_penalty_preserves_grouping_and_scores(alpha):
+    X, y = crossed("classification")
+    anchor = np.array([0.35])
+    fitted = ConditionalEffectGrouper(
+        n_groups=2, mode="slopes", alpha=alpha, anchor=anchor
+    ).fit(X, y)
+    assert fitted.category_map_ == {"A": 0, "B": 0, "C": 1, "D": 1}
+
+    # A unit L2 penalty on x / sqrt(alpha) gives the same logits without
+    # relying on either spelling of the logistic regularization parameter.
+    x = X[:, :1].astype(float)
+    z = StandardScaler().fit_transform(x) / np.sqrt(alpha)
+    for pilot in fitted.grouping_report_["pilots"]:
+        mask = X[:, 1] == pilot["category"]
+        reference = LogisticRegression(tol=1e-10).fit(z[mask], y[mask])
+        scores = pilot["intercept"] + (x - anchor) @ pilot["slopes"]
+        np.testing.assert_allclose(scores, reference.decision_function(z), atol=1e-6)
+
+
 def test_refit_and_explicit_regression_on_binary_target():
     X, y = crossed("classification")
     grouper = ConditionalEffectGrouper(n_groups=2).fit(X, y)

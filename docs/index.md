@@ -9,7 +9,7 @@ Structured Linear fits interpretable regression and binary classification
 models with the scikit-learn interface. Use a grouper to learn a reusable
 category map, or let a model learn different groups for each predictor.
 
-[Install 0.4.0 and fit your first model](getting-started.md) · [Upgrade from 0.3.3](getting-started.md#upgrading-from-033)
+[Install 0.4.1 and fit your first model](getting-started.md) · [Upgrade from 0.3.3](getting-started.md#upgrading-from-033)
 
 ## AI assistance and review status
 
